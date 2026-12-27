@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>29 — Card Game (test version)</title>
+<meta name="claude:search" content="A browser version of the trick-taking card game 29 (Bangladeshi rules) on a green felt table. You play with a computer partner against two computer opponents: bid, pick a hidden trump, ask for trump, double, play tricks and win the match. Similar to Twenty-Nine, Jass and other point-trick games.">
+<style>
+:root{--cw:min(11vw,62px);--gold:#f2c14e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#072316;color:#eef5ef;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#1a7a4e 0%,#0f5132 55%,#0a3a24 100%);overflow:hidden}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:rgba(0,0,0,.25)}
+.score{flex:1;display:flex;gap:6px}
+.sc{flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:4px 8px;font-size:11px;line-height:1.2;opacity:.95}
+.sc b{display:block;font-size:20px}
+.sc.us b{color:#9be7b5}.sc.them b{color:#ffb4a2}
+.icon{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-size:14px;font-weight:700;flex:none}
+#info{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;font-size:13px;background:rgba(0,0,0,.15);min-height:30px;align-items:center}
+#info .t{font-size:17px;font-weight:700}
+.redsuit{color:#ff8a8a}
+#table{flex:1;position:relative;min-height:230px}
+.seat{position:absolute;text-align:center;font-size:13px;min-width:70px}
+#seat2{top:8px;left:50%;transform:translateX(-50%)}
+#seat3{left:6px;top:44%;transform:translateY(-50%)}
+#seat1{right:6px;top:44%;transform:translateY(-50%)}
+#seat0{left:50%;bottom:4px;transform:translateX(-50%)}
+.seat .name{font-weight:600;white-space:nowrap}
+.seat.turn .name{color:var(--gold)}
+.seat.out{opacity:.4}
+.chip{display:inline-block;font-size:10px;padding:1px 5px;border-radius:8px;background:#fff;color:#222;margin-left:3px;vertical-align:middle;font-weight:700}
+.chip.bid{background:var(--gold)}
+.mini{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:3px;font-size:12px;opacity:.85}
+.mini .card{--cw:20px;border-width:1px}
+.mini .card.shownmini{--cw:30px;outline:2px solid var(--gold)}
+#hand .card.showntag .tag{color:var(--gold)}
+.bubble{margin-top:4px;display:inline-block;background:#fff;color:#123;border-radius:10px;padding:2px 9px;font-weight:700;font-size:13px}
+.bubble.pass{background:#bbb;color:#444}
+#trick{--cw:min(15vw,76px);}
+#trick{position:absolute;left:50%;top:47%;width:calc(var(--cw)*3.3);height:calc(var(--cw)*3.2);transform:translate(-50%,-50%)}
+#trick .card{position:absolute}
+.p0{left:50%;bottom:0;transform:translateX(-50%)}
+.p2{left:50%;top:0;transform:translateX(-50%)}
+.p1{right:0;top:50%;transform:translateY(-50%)}
+.p3{left:0;top:50%;transform:translateY(-50%)}
+.card{width:var(--cw);height:calc(var(--cw)*1.42);background:#fffdf7;color:#1b1b1b;border-radius:calc(var(--cw)*.1);box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;flex:none;user-select:none;-webkit-user-select:none}
+.card.red{color:#c8102e}
+.card .cr{position:absolute;left:8%;top:5%;font-size:calc(var(--cw)*.3);font-weight:800;line-height:1.05;text-align:center;letter-spacing:-1px}
+.card .cs{position:absolute;right:9%;bottom:5%;font-size:calc(var(--cw)*.52);line-height:1}
+.card.back{background:repeating-linear-gradient(45deg,#7a1f2b 0 4px,#94303d 4px 8px);border:2px solid #fff}
+.card.win{box-shadow:0 0 0 3px var(--gold),0 2px 8px rgba(0,0,0,.4)}
+.card .tag{position:absolute;left:0;right:0;top:-16px;font-size:10px;color:var(--gold);font-weight:700;text-align:center}
+.card.new{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1}}
+#trick .card.new.p0,#trick .card.new.p2{animation:popx .22s ease-out}
+#trick .card.new.p1,#trick .card.new.p3{animation:popy .22s ease-out}
+@keyframes popx{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes popy{from{opacity:0;transform:translateY(-50%) scale(.8)}to{opacity:1;transform:translateY(-50%)}}
+#msg{padding:6px 12px 4px;font-size:14px;min-height:2.7em;text-align:center;line-height:1.3}
+#controls{padding:0 10px 8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:50px}
+button.btn{border:0;border-radius:22px;padding:10px 16px;font-size:15px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;font-family:inherit}
+button.btn:active{transform:scale(.96)}
+button.primary{background:var(--gold);color:#2a1d00}
+button.warn{background:#e4572e}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper span{min-width:2em;text-align:center;font-size:24px;font-weight:800}
+.stepper button{width:40px;height:40px;padding:0;border-radius:50%}
+#hand{display:flex;justify-content:center;align-items:flex-end;gap:3px;padding:10px 6px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.22);min-height:calc(var(--cw)*1.42 + 26px)}
+#hand .card.playable{box-shadow:0 0 0 2px var(--gold),0 4px 10px rgba(0,0,0,.4);cursor:pointer}
+#hand .card.dim{filter:brightness(.7) saturate(.6)}
+#hand .card.aside{margin-left:8px;outline:2px dashed var(--gold);outline-offset:2px;filter:none}
+.hint{font-size:13px;opacity:.85;width:100%;text-align:center}
+.overlay[hidden]{display:none}
+.icon.eig{color:#bfe9ff;border-color:#7fc8ef}
+.icon.send{width:auto;padding:0 10px;border-radius:18px;font-size:12px;color:#ffd9a8;border-color:#f2c14e}
+.sheet textarea{width:100%;min-height:90px;font:16px/1.4 inherit;font-family:inherit;padding:8px 10px;border-radius:10px;border:1px solid #ccc}
+.sheet input.txt{width:100%;font:16px/1.3 inherit;font-family:inherit;padding:8px 10px;border-radius:10px;border:1px solid #ccc}
+.stars{display:flex;gap:6px;margin:6px 0}
+.stars button{width:44px;height:44px;border-radius:50%;border:1px solid #ccc;background:#fff;font-size:20px;color:#b38600}
+.stars button.on{background:#f2c14e;border-color:#f2c14e;color:#2a1d00}
+.icon.mp{color:#ffd9a8;border-color:#f2c14e;font-size:12px}
+.icon.mp.on{background:#f2c14e;color:#2a1d00}
+.sheet .code{font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;margin:8px 0;color:#1f6f47}
+.sheet input.codein{font:22px/1.2 inherit;font-family:inherit;letter-spacing:4px;text-transform:uppercase;width:7.5em;padding:8px 10px;border-radius:10px;border:1px solid #ccc;text-align:center}
+.sheet .seats{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.icon.eig.on{background:#7fc8ef;color:#062033}
+#noteRow{padding:0 12px 6px}
+#noteRow[hidden]{display:none}
+#note{width:100%;font:16px/1.3 inherit;font-family:inherit;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff}
+#note::placeholder{color:rgba(255,255,255,.6)}
+#note:focus{outline:2px solid #7fc8ef}
+#trainBadge{position:absolute;right:8px;top:8px;border:0;border-radius:14px;padding:6px 10px;background:#7fc8ef;color:#062033;font-weight:700;font-size:12px;font-family:inherit}
+#trainBadge[hidden]{display:none}
+.sheet .btn.blue{background:#1d6a93}
+.sheet .btn.ghost{background:#e9e4d8;color:#1d2a22}
+.sheet .btn[disabled]{opacity:.45}
+.sheet .stat{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:8px 0;font-size:14px}
+.sheet .stat b{text-align:right}
+.bar{height:8px;border-radius:4px;background:#e3ddd0;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#1d6a93}
+.icon[hidden]{display:none}
+.icon.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.thought{margin-top:5px;max-width:118px;background:rgba(255,255,255,.93);color:#1d2a22;border-radius:12px;padding:4px 7px;font-size:10.5px;line-height:1.25;text-align:left;position:relative;font-weight:500;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.thought::before{content:'';position:absolute;top:-5px;left:14px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.93)}
+#seat2 .thought{max-width:200px;margin-left:auto;margin-right:auto}
+#seat1 .thought,#seat3 .thought{margin:0 0 7px;max-width:112px}
+#seat1 .thought::before,#seat3 .thought::before{top:auto;bottom:-5px}
+#seat1 .thought{margin-left:auto}
+#lastBtn{position:absolute;right:10px;bottom:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;border-radius:16px;padding:8px 12px;font-size:12px;font-weight:600;font-family:inherit}
+#lastBtn[hidden],#allBtn[hidden]{display:none}
+#allBtn{position:absolute;right:10px;bottom:48px;border:1px dashed var(--gold);background:rgba(0,0,0,.25);color:var(--gold);border-radius:16px;padding:7px 11px;font-size:12px;font-weight:600;font-family:inherit}
+.th{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #e3ddd0}
+.th .n{width:22px;font-weight:700;color:#556}
+.th .c{text-align:center;font-size:10px;color:#556}
+.th .card{--cw:34px}
+.th .p{margin-left:auto;font-size:12px;text-align:right;color:#334}
+#lastView{position:absolute;right:10px;bottom:88px;background:rgba(0,0,0,.55);border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);grid-template-areas:". n ." "w . e" ". s .";gap:2px 6px;font-size:10px;text-align:center;z-index:3}
+#lastView[hidden]{display:none}
+#lastView .card{--cw:34px;margin:0 auto}
+#lastView .ttl{position:absolute;left:8px;top:6px;font-size:10px;opacity:.8}
+.ind{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.1);background:#fffdf7;color:#1b1b1b;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.72);box-shadow:0 2px 6px rgba(0,0,0,.35);flex:none;user-select:none}
+.ind.red{color:#c8102e}
+#chooser{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:none;text-align:center;width:min(68vw,360px);background:rgba(0,0,0,.3);z-index:2;border-radius:16px;padding:12px 10px}
+#chooser.on{display:block}
+#chooser .row{display:flex;gap:6px;justify-content:center;margin:8px 0 14px}
+#chooser .lbl{font-size:12.5px;opacity:.9;line-height:1.3}
+#chooser .ind,#chooser .card{--cw:min(13vw,58px);cursor:pointer;transition:transform .12s}
+#chooser .ind:active,#chooser .card:active{transform:translateY(-4px)}
+#chooser .card small{position:absolute;bottom:-18px;left:0;right:0;font-size:11px;color:#fff;opacity:.8}
+#trumpSpot{position:absolute;left:10px;bottom:6px;display:none;font-size:11px;text-align:center}
+#trumpSpot.on{display:block}
+.tdeck{position:relative;width:52px;height:64px;margin:4px auto 0}
+.tdeck .card,.tdeck .ind{--cw:40px;position:absolute;left:0;top:0}
+.tdeck .peek{transform:rotate(10deg) translate(38px,0);z-index:0}
+.tdeck{width:90px}
+.tdeck .stk{z-index:1}
+#deckView{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:170px;height:240px;display:none}
+#deckView.on{display:block}
+.sl{position:absolute;left:30px;width:100px;height:6px;border-radius:2px;background:#94303d;border-top:1px solid rgba(255,255,255,.85);transition:top .42s ease,transform .3s ease,background .2s;cursor:pointer}
+.sl.pk{background:var(--gold)}
+#deckView .lab{position:absolute;left:0;width:160px;font-size:11px;text-align:center;opacity:.75}
+.cutline{position:absolute;left:18px;width:124px;height:3px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff;transition:top .12s;pointer-events:none}
+#opc{position:absolute;left:-40px;right:-40px;top:228px;text-align:center;font-size:13px;font-weight:600;color:var(--gold)}
+input[type=range]{width:min(70vw,260px);accent-color:#f2c14e;height:32px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.sheet{background:#fbf8f0;color:#1d2a22;border-radius:16px;padding:18px 18px 14px;max-width:440px;width:100%;max-height:86dvh;overflow:auto;font-size:14px;line-height:1.45}
+.sheet h2{margin:0 0 8px;font-size:20px}
+.sheet h3{margin:12px 0 4px;font-size:15px}
+.sheet ul{margin:4px 0;padding-left:18px}
+.sheet .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.sheet button.btn{background:#1f6f47;color:#fff}
+.sheet .big{font-size:18px;font-weight:700;margin:6px 0}
+.sheet .lt{display:flex;gap:6px;margin:6px 0 10px}
+.sheet .lt .card{--cw:44px}
+.sheet .log{font-size:12px;color:#445;max-height:30dvh;overflow:auto;border-top:1px solid #ddd;padding-top:6px}
+.good{color:#1c7c43}.bad{color:#b3261e}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="score">
+      <div class="sc us"><span id="t0">You &amp; North</span><b id="s0">0</b></div>
+      <div class="sc them"><span id="t1">East &amp; West</span><b id="s1">0</b></div>
+    </div>
+    <button class="icon mp" id="mpBtn" aria-label="Play with a friend">2P</button>
+    <button class="icon eig" id="eigenBtn" aria-label="Eigen">Ei</button>
+    <button class="icon" id="aiBtn" aria-label="AI thoughts" hidden>AI</button>
+    <button class="icon" id="logBtn" aria-label="Game log">↺</button>
+    <button class="icon send" id="shareBtn" aria-label="Send feedback and moves" hidden>Send</button>
+    <button class="icon" id="rulesBtn" aria-label="Rules">?</button>
+  </header>
+  <div id="info"></div>
+  <div id="table">
+    <div class="seat" id="seat2"></div>
+    <div class="seat" id="seat3"></div>
+    <div class="seat" id="seat1"></div>
+    <div id="trick"></div>
+    <div id="deckView"></div>
+    <div id="chooser"></div>
+    <div id="trumpSpot"></div>
+    <button id="lastBtn" hidden>Last trick</button>
+    <button id="allBtn" hidden>All tricks</button>
+    <div id="lastView" hidden></div>
+    <button id="trainBadge" hidden></button>
+  </div>
+  <div id="msg"></div>
+  <div id="noteRow" hidden><input id="note" type="text" maxlength="300" autocomplete="off" placeholder="Why this move? (optional — helps Aiman improve the game)" aria-label="Your reasoning for this move"></div>
+  <div id="controls"></div>
+  <div id="hand"></div>
+</div>
+<div id="overlay" class="overlay" hidden></div>
+<script>
+// ===== 29 game engine (Bangladeshi rules) — pure logic, no UI =====
+(function (root) {
+'use strict';
+const SUITS = ['S', 'H', 'C', 'D'];
+const RANKS = ['J', '9', 'A', '10', 'K', 'Q', '8', '7']; // high -> low
+const POWER = { J: 8, '9': 7, A: 6, '10': 5, K: 4, Q: 3, '8': 2, '7': 1 };
+const PTS = { J: 3, '9': 2, A: 1, '10': 1, K: 0, Q: 0, '8': 0, '7': 0 };
+const SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const NAMES = ['You', 'East', 'North', 'West'];  // per screen: whoever plays on this device is 'You'
+const isYou = s => NAMES[s] === 'You';
+const next = s => (s + 1) % 4;           // play order is counter-clockwise: You -> East -> North -> West
+const team = s => s % 2;                 // team 0 = You & North, team 1 = East & West
+const partner = s => (s + 2) % 4;
+const pts = cs => cs.reduce((a, c) => a + PTS[c.r], 0);
+const label = c => c.r + SYM[c.s];
+const MAX_BID = 32; // 29-32 is only makeable with the bidding team's marriage (target drops by 4)
+const TEAM_NAMES = ['You & North', 'East & West'];
+
+const CARD = {}; for (const s of SUITS) for (const r of RANKS) CARD[r + s] = { r, s, id: r + s };
+function makeDeck() { const d = []; for (const s of SUITS) for (const r of RANKS) d.push({ r, s, id: r + s }); return d; }
+function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// does trick entry a beat entry b, given the led suit?
+function beatsEntry(a, b, led) {
+  // cards of the led suit always compare by rank, even if trump was revealed partway through the trick
+  if (a.card.s === led && b.card.s === led) return POWER[a.card.r] > POWER[b.card.r];
+  if (a.asTrump && !b.asTrump) return true;
+  if (!a.asTrump && b.asTrump) return false;
+  if (a.asTrump && b.asTrump) return POWER[a.card.r] > POWER[b.card.r];
+  if (a.card.s !== led) return false;
+  if (b.card.s !== led) return true;
+  return POWER[a.card.r] > POWER[b.card.r];
+}
+
+class Game {
+  constructor(o = {}) {
+    // with a seed, two devices running the same moves stay identical; the AI draws from its own stream
+    this.seed = o.seed;
+    this.rng = o.seed !== undefined ? mulberry32(o.seed) : (o.rng || Math.random);
+    this.aiRng = o.seed !== undefined ? mulberry32(o.seed ^ 0x9e3779b9) : null;
+    this.matchTarget = o.matchTarget || 6;
+    this.newMatch();
+  }
+  newMatch() {
+    this.lastRoundWinner = null;
+    this.score = [0, 0]; this.handNo = 0; this.dealer = Math.floor(this.rng() * 4); this.log = []; this.matchWinner = null;
+    this.deck = shuffle(makeDeck(), this.rng); // a fresh pack only at the start of a match
+    this.beginHand('New match, new pack.');
+  }
+  say(m) { this.msg = m; this.log.push(m); if (this.log.length > 100) this.log.shift(); }
+  get nPlayers() { return this.single === null ? 4 : 3; }
+  active(s) { return this.single === null || s !== partner(this.single); }
+  nextActive(s) { let n = next(s); while (!this.active(n)) n = next(n); return n; }
+
+  // deck is kept between hands (index 0 = top). The dealer shuffles, the player dealt to first cuts.
+  beginHand(note, isRedeal) {
+    if (!isRedeal) this.handNo++;
+    this.hands = [[], [], [], []]; this.stock = [];
+    this.first = next(this.dealer);
+    this.cutter = this.first;              // the player who receives cards first cuts
+    this.order = [0, 1, 2, 3].map(i => (this.first + i) % 4);
+    this.resetHandState();
+    this.shuffleOps = []; this.shuffleCount = 0; this.cutAt = null;
+    this.phase = 'shuffle'; this.turn = this.dealer;
+    this.say((note ? note + ' ' : '') + `${NAMES[this.dealer]} ${isYou(this.dealer) ? 'shuffle' : 'shuffles'}, ${NAMES[this.cutter]} ${isYou(this.cutter) ? 'cut' : 'cuts'}.`);
+  }
+  do_shuffle(seat, a) {
+    const n = a.value; this.shuffleCount = n; this.shuffleOps = [];
+    for (let i = 0; i < n * 2; i++) {        // each shuffle = pull a middle packet to the top or bottom, twice
+      const start = 1 + Math.floor(this.rng() * 27);          // 1..27 (never the top card)
+      const maxLen = Math.min(14, 31 - start);                // leave at least one card below
+      const len = 2 + Math.floor(this.rng() * (maxLen - 1));  // 2..maxLen
+      const toTop = this.rng() < 0.5;                         // packet goes on top or underneath at random
+      const pk = this.deck.splice(start, len);
+      if (toTop) this.deck.unshift(...pk); else this.deck.push(...pk);
+      this.shuffleOps.push({ start, len, toTop });
+    }
+    this.say(`${NAMES[seat]} shuffle${isYou(seat) ? '' : 's'} ${n}× (${n * 2} passes). ${NAMES[this.cutter]} ${isYou(this.cutter) ? 'cut' : 'cuts'} next.`);
+    this.phase = 'cut'; this.turn = this.cutter;
+  }
+  do_cut(seat, a) {
+    this.cutAt = a.value;
+    this.deck = this.deck.slice(a.value).concat(this.deck.slice(0, a.value));
+    this.deal(a.value ? `${NAMES[seat]} cut${isYou(seat) ? '' : 's'} at ${a.value}.` : `${NAMES[seat]} ${isYou(seat) ? 'leave' : 'leaves'} the deck uncut.`);
+  }
+  // training: a prepared deal, dealt straight away (no shuffle or cut)
+  loadScripted(ids, dealer, note) {
+    this.dealer = dealer; this.deck = ids.map(id => ({ ...CARD[id] }));
+    this.beginHand(); this.deal(note || '');
+  }
+  // put all cards back on the deck in a sensible physical order and let the same dealer deal again
+  redeal(note) {
+    this.deck = this.order.flatMap(s => this.hands[s]).concat(this.trumpCard ? [this.trumpCard] : [], this.stock);
+    this.beginHand(note, true);
+  }
+  deal(note) {
+    this.stock = this.deck; this.deck = [];
+    for (const s of this.order) this.hands[s] = this.stock.splice(0, 4);
+    const four = this.order.find(s => this.hands[s].filter(c => c.r === 'J').length === 4);
+    if (four !== undefined) { this.redeal(`${NAMES[four]} got all four jacks — redeal.`); return; }
+    this.say((note ? note + ' ' : '') + `${NAMES[this.first]} bid${isYou(this.first) ? '' : 's'} first.`);
+    const elig = this.order.filter(s => pts(this.hands[s]) === 0);
+    if (elig.length) { this.phase = 'redeal'; this.queue = elig; this.turn = elig[0]; }
+    else this.startBidding();
+  }
+  resetHandState() {
+    Object.assign(this, {
+      bid: 0, bidHolder: null, challenger: null, bidQueue: [], bidder: null, target: 0, passed: [false, false, false, false],
+      lastBid: [null, null, null, null], trump: null, trumpCard: null, shownTrump: null,
+      revealed: false, revealedBy: null, mult: 1, single: null, marriage: null,
+      voids: [{}, {}, {}, {}], played: [], trick: [], tricksPlayed: 0, points: [0, 0],
+      tricksWon: [0, 0], mustTrump: null, trickDone: null, lastTrick: null, pendingEnd: false,
+      result: null, queue: [], failedSingle: false, doubledBy: null, redoubledBy: null, trumpMode: null, peekCard: null, seventhIdx: null, trickHistory: []
+    });
+  }
+  startBidding() { this.phase = 'bid'; this.bidQueue = [...this.order]; this.bidHolder = null; this.challenger = null; this.turn = this.bidQueue.shift(); }
+
+  // ---------- legal actions ----------
+  legal(seat) {
+    if (seat !== this.turn || this.trickDone) return [];
+    switch (this.phase) {
+      case 'shuffle': { const a = []; for (let v = 1; v <= 8; v++) a.push({ type: 'shuffle', value: v }); return a; }
+      case 'cut': { const a = []; for (let v = 0; v <= 31; v++) a.push({ type: 'cut', value: v }); return a; } // 0 = leave the deck uncut
+      case 'redeal': return [{ type: 'redeal' }, { type: 'keep' }];
+      case 'bid': {
+        const a = [{ type: 'pass' }];
+        const min = this.bidHolder === null ? 16 : seat === this.bidHolder ? this.bid : this.bid + 1;
+        for (let v = min; v <= MAX_BID; v++) a.push({ type: 'bid', value: v });
+        return a;
+      }
+      case 'trump': return SUITS.map(s => ({ type: 'trump', suit: s })).concat([0, 1, 2, 3].map(i => ({ type: 'seventh', value: i })));
+      case 'single': return [{ type: 'single' }, { type: 'noSingle' }];
+      case 'double': return [{ type: 'double' }, { type: 'noDouble' }];
+      case 'redouble': return [{ type: 'redouble' }, { type: 'noRedouble' }];
+      case 'play': return this.legalPlay(seat);
+    }
+    return [];
+  }
+  legalPlay(seat) {
+    const hand = this.hands[seat];
+    const P = cs => cs.map(c => ({ type: 'play', id: c.id }));
+    const hidden = this.single === null && !this.revealed;
+    if (this.mustTrump === seat) { const t = hand.filter(c => c.s === this.trump); if (t.length) return P(t); }
+    if (this.trick.length === 0) {
+      if (hand.length === 0) return [{ type: 'askTrump' }]; // bidder's last card is the hidden trump
+      return P(hand);
+    }
+    const led = this.trick[0].card.s;
+    const f = hand.filter(c => c.s === led);
+    if (f.length) return P(f);
+    if (hand.length === 0) return [{ type: 'askTrump' }];
+    const a = P(hand);
+    if (hidden) a.push({ type: 'askTrump' });
+    return a;
+  }
+  act(seat, a) {
+    const ok = this.legal(seat).some(x => x.type === a.type && (x.id === undefined || x.id === a.id) && (x.value === undefined || x.value === a.value) && (x.suit === undefined || x.suit === a.suit));
+    if (!ok) throw new Error(`Illegal action ${JSON.stringify(a)} by ${seat} in ${this.phase}`);
+    this['do_' + a.type](seat, a);
+  }
+  advanceQueue() { this.queue.shift(); if (this.queue.length) { this.turn = this.queue[0]; return true; } return false; }
+
+  // ---------- redeal ----------
+  do_redeal(seat) { this.redeal(`${NAMES[seat]} had no points — redeal.`); }
+  do_keep() { if (!this.advanceQueue()) this.startBidding(); }
+
+  // ---------- bidding ----------
+  // Pairwise bidding: a holder and one challenger at a time. The challenger must go higher;
+  // the holder may "stay" (match the challenger's bid). Whoever passes drops out and the next player challenges.
+  do_bid(seat, a) {
+    const stay = seat === this.bidHolder && a.value === this.bid;
+    this.bid = a.value; this.lastBid[seat] = stay ? 'Stay ' + a.value : a.value;
+    this.say(stay ? `${NAMES[seat]} stay${isYou(seat) ? '' : 's'} on ${a.value}.` : `${NAMES[seat]} bid${isYou(seat) ? '' : 's'} ${a.value}.`);
+    if (this.bidHolder === null) { this.bidHolder = seat; this.nextChallenger(); return; }
+    if (seat === this.bidHolder) this.toChallenger(); else this.turn = this.bidHolder;
+  }
+  do_pass(seat) {
+    this.passed[seat] = true; this.lastBid[seat] = 'Pass';
+    this.say(`${NAMES[seat]} pass${isYou(seat) ? '' : 'es'}.`);
+    if (this.bidHolder === null) {                     // nobody has opened yet
+      if (this.bidQueue.length) this.turn = this.bidQueue.shift(); else this.redeal('Everyone passed — redeal.');
+      return;
+    }
+    if (seat === this.bidHolder) this.bidHolder = this.challenger; // holder gives way to the challenger
+    this.nextChallenger();
+  }
+  nextChallenger() {
+    if (this.bidQueue.length) { this.challenger = this.bidQueue.shift(); this.toChallenger(); }
+    else { this.challenger = null; this.endBidding(); }
+  }
+  toChallenger() {
+    this.turn = this.challenger;
+    if (this.bid >= MAX_BID) { const c = this.challenger; this.passed[c] = true; this.lastBid[c] = 'Pass'; this.nextChallenger(); }
+  }
+  endBidding() {
+    this.bidder = this.bidHolder; this.target = this.bid; this.phase = 'trump'; this.turn = this.bidder;
+    this.say(`${NAMES[this.bidder]} win${isYou(this.bidder) ? '' : 's'} the bid at ${this.bid}` + (isYou(this.bidder) ? '. Choose a trump suit, or a 7th card.' : ' and picks trump…'));
+  }
+  // trump from one of the first 4 cards ...
+  // trump is any of the 4 suits, chosen face down (no card leaves the hand) ...
+  do_trump(seat, a) {
+    this.trump = a.suit; this.trumpMode = 'suit'; this.trumpCard = null;
+    this.say(`${NAMES[seat]} ${isYou(seat) ? 'place' : 'places'} a trump suit face down.`);
+    this.startDouble();
+  }
+  // ... or the 7th card: one of the bidder's 4 upcoming cards, picked face down, becomes the trump card
+  do_seventh(seat, a) {
+    this.trumpMode = 'seventh'; this.trump = null; this.seventhIdx = a.value;
+    this.say(`${NAMES[seat]} ${isYou(seat) ? 'take' : 'takes'} a 7th card as trump, face down.`);
+    this.startDouble();
+  }
+  seventhCard() { return this.stock[this.order.indexOf(this.bidder) * 4 + this.seventhIdx]; }
+
+  // ---------- double / redouble: only with 4 cards each, before the second deal ----------
+  startDouble() { this.phase = 'double'; this.queue = this.order.filter(s => team(s) !== team(this.bidder)); this.turn = this.queue[0]; }
+  do_double(seat) {
+    this.mult = 2; this.doubledBy = seat;
+    let m = `${NAMES[seat]} double${isYou(seat) ? '' : 's'}!`;
+    if (this.trumpMode === 'seventh') { this.peekCard = this.seventhCard(); m += ` ${NAMES[this.bidder]} may look at the 7th card before deciding to redouble.`; }
+    this.say(m);
+    this.phase = 'redouble'; this.queue = this.order.filter(s => team(s) === team(this.bidder)); this.turn = this.queue[0];
+  }
+  do_noDouble() { if (!this.advanceQueue()) this.dealRest(); }
+  do_redouble(seat) { this.mult = 4; this.redoubledBy = seat; this.say(`${NAMES[seat]} redouble${isYou(seat) ? '' : 's'}!`); this.dealRest(); }
+  do_noRedouble() { if (!this.advanceQueue()) this.dealRest(); }
+  dealRest() {
+    for (const s of this.order) this.hands[s].push(...this.stock.splice(0, 4));
+    if (this.trumpMode === 'seventh') {
+      this.trumpCard = this.hands[this.bidder].splice(4 + this.seventhIdx, 1)[0]; this.trump = this.trumpCard.s;
+      // 7th-card rule: the bidder must hold at least one point card of that suit besides the 7th card
+      if (pts(this.hands[this.bidder].filter(c => c.s === this.trump)) === 0) {
+        this.redeal(`The 7th card was ${label(this.trumpCard)} and ${NAMES[this.bidder]} ${isYou(this.bidder) ? 'have' : 'has'} no other ${SYM[this.trump]} points — redeal.`);
+        return;
+      }
+    }
+    this.peekCard = null;
+    for (const s of this.order) {
+      const h8 = this.hands[s].concat(s === this.bidder && this.trumpCard ? [this.trumpCard] : []);
+      if (h8.filter(c => c.r === 'J').length === 4) { this.redeal(`${NAMES[s]} got all four jacks — redeal.`); return; }
+    }
+    for (const s of this.order) {
+      const p = pts(this.hands[s]) + (s === this.bidder && this.trumpCard ? PTS[this.trumpCard.r] : 0);
+      if (p === 0) { this.redeal(`${NAMES[s]} had no points in 8 cards — redeal.`); return; }
+    }
+    this.phase = 'single'; this.queue = [...this.order]; this.turn = this.queue[0];
+    this.say((this.trumpMode === 'seventh' ? 'The 7th card is set aside as trump. ' : '') + 'All 8 cards dealt.');
+  }
+  // ---------- single hand ----------
+  do_single(seat) {
+    this.single = seat;
+    if (this.trumpCard) { this.hands[this.bidder].push(this.trumpCard); this.trumpCard = null; }
+    this.trump = null;
+    this.say(`${NAMES[seat]} declare${isYou(seat) ? '' : 's'} SINGLE HAND — must win all 8 tricks alone, no trump.`);
+    this.startPlay(seat);
+  }
+  // first trick: the winner of the previous round's last trick; in a match's first round, the cutter
+  openingLeader() { return this.lastRoundWinner !== null && this.lastRoundWinner !== undefined ? this.lastRoundWinner : this.cutter; }
+  do_noSingle() { if (!this.advanceQueue()) this.startPlay(this.openingLeader()); }
+  startPlay(leader) {
+    this.phase = 'play'; this.turn = leader; this.queue = [];
+    if (this.single === null) this.say(`${NAMES[leader]} lead${isYou(leader) ? '' : 's'} the first trick.`);
+  }
+
+  // ---------- play ----------
+  do_askTrump(seat) {
+    this.revealed = true; this.revealedBy = seat;
+    if (this.trumpCard) {
+      this.hands[this.bidder].push(this.trumpCard); this.shownTrump = this.trumpCard; this.trumpCard = null;
+      delete this.voids[this.bidder][this.trump];
+    }
+    const which = this.shownTrump ? `The 7th card was ${label(this.shownTrump)}.` : '';
+    let m = (seat === this.bidder ? `${NAMES[seat]} reveal${isYou(seat) ? '' : 's'} trump: ${SYM[this.trump]}.`
+      : `${NAMES[seat]} ask${isYou(seat) ? '' : 's'} for trump — it's ${SYM[this.trump]}!`) + ' ' + which;
+    for (const s of this.order) {
+      const h = this.hands[s];
+      if (h.some(c => c.r === 'K' && c.s === this.trump) && h.some(c => c.r === 'Q' && c.s === this.trump)) {
+        this.marriage = { seat: s, team: team(s), applied: false };
+        m += ` ${NAMES[s]} ${isYou(s) ? 'have' : 'has'} the marriage (K+Q)!`;
+      }
+    }
+    if (this.trick.length && this.hands[seat].some(c => c.s === this.trump)) this.mustTrump = seat;
+    this.say(m);
+  }
+  do_play(seat, a) {
+    const h = this.hands[seat];
+    const card = h.splice(h.findIndex(c => c.id === a.id), 1)[0];
+    if (this.trick.length && card.s !== this.trick[0].card.s) this.voids[seat][this.trick[0].card.s] = true;
+    const asTrump = this.single === null && this.revealed && card.s === this.trump;
+    this.trick.push({ seat, card, asTrump }); this.played.push(card.id); this.mustTrump = null;
+    if (this.trick.length === this.nPlayers) this.resolveTrick(); else this.turn = this.nextActive(seat);
+  }
+  winnerOf(trick) {
+    const led = trick[0].card.s; let best = trick[0];
+    for (const t of trick.slice(1)) if (beatsEntry(t, best, led)) best = t;
+    return best;
+  }
+  seatsAfter(seat) {
+    const n = this.nPlayers - this.trick.length - 1, out = []; let s = seat;
+    for (let i = 0; i < n; i++) { s = this.nextActive(s); out.push(s); }
+    return out;
+  }
+  resolveTrick() {
+    const w = this.winnerOf(this.trick), p = pts(this.trick.map(t => t.card)), tm = team(w.seat);
+    this.points[tm] += p; this.tricksWon[tm]++; this.tricksPlayed++;
+    let note = `${NAMES[w.seat]} win${isYou(w.seat) ? '' : 's'} the trick (+${p}).`;
+    if (this.marriage && !this.marriage.applied && this.marriage.team === tm) {
+      this.marriage.applied = true;
+      const old = this.target;
+      this.target = tm === team(this.bidder) ? Math.max(16, this.target - 4) : this.target + 4;
+      note += this.target === old ? ` Marriage counts (target stays ${old}).` : ` Marriage counts: target ${old} → ${this.target}.`;
+    }
+    this.trickDone = { cards: this.trick.slice(), winner: w.seat, pts: p };
+    this.lastTrick = this.trickDone;
+    this.trickHistory.push({ ...this.trickDone, n: this.tricksPlayed, trump: this.revealed ? this.trump : null }); // full record; not part of any AI view
+    if (this.single !== null && w.seat !== this.single) { this.failedSingle = true; this.pendingEnd = true; }
+    if (this.tricksPlayed === 8) this.pendingEnd = true;
+    if (this.pendingEnd) this.lastRoundWinner = w.seat; // leads the first trick of the next round
+    this.turn = w.seat;
+    this.say(note);
+  }
+  collect() {
+    if (!this.trickDone) return;
+    this.trick = []; this.trickDone = null;
+    if (this.pendingEnd) this.endHand();
+  }
+  endHand() {
+    let r;
+    if (this.single !== null) {
+      const tm = team(this.single), won = !this.failedSingle, d = won ? 3 : -3;
+      this.score[tm] += d;
+      r = { single: true, seat: this.single, team: tm, won, delta: d, points: this.points.slice() };
+    } else {
+      const bt = team(this.bidder), made = this.points[bt] >= this.target;
+      // a team that takes all 28 points gets +1 on top (e.g. +2 plain, +3 doubled, +5 redoubled)
+      const sweep = this.points[0] === 28 ? 0 : this.points[1] === 28 ? 1 : null;
+      const d = (made ? this.mult : -this.mult) + (sweep === bt ? 1 : 0);
+      this.score[bt] += d;
+      if (sweep !== null && sweep !== bt) this.score[sweep] += 1;   // defenders who take everything
+      r = { single: false, team: bt, made, delta: d, sweep, points: this.points.slice(), target: this.target, bid: this.bid, mult: this.mult, bidder: this.bidder };
+    }
+    this.result = r; this.phase = 'handOver'; this.turn = null;
+    // gather the cards in the order they were played (first card at the bottom), then any unplayed cards on top
+    const pile = this.played.map(id => CARD[id]);
+    for (const s of this.order) { pile.push(...this.hands[s]); this.hands[s] = []; }
+    if (this.trumpCard) { pile.push(this.trumpCard); this.trumpCard = null; }
+    this.deck = pile.reverse();
+    for (const t of [0, 1]) {
+      if (this.score[t] >= this.matchTarget) { this.phase = 'matchOver'; this.matchWinner = t; }
+      else if (this.score[t] <= -this.matchTarget) { this.phase = 'matchOver'; this.matchWinner = 1 - t; }
+    }
+  }
+  // Everything a player at `seat` may legitimately know. The AI only ever sees this.
+  viewFor(seat) {
+    const g = this, knowsTrump = this.single === null && this.trump !== null && (this.revealed || seat === this.bidder);
+    const trick = this.trick.map(t => ({ seat: t.seat, card: { ...t.card }, asTrump: t.asTrump }));
+    const single = this.single, nPlayers = this.nPlayers;
+    const active = s => single === null || s !== partner(single);
+    const nextActive = s => { let n = next(s); while (!active(n)) n = next(n); return n; };
+    return {
+      seat, phase: this.phase, rng: this.aiRng || this.rng,
+      hand: this.hands[seat].map(c => ({ ...c })),
+      handCounts: this.hands.map(h => h.length),
+      bid: this.bid, bidHolder: this.bidHolder, challenger: this.challenger, bidder: this.bidder,
+      target: this.target, mult: this.mult, single, revealed: this.revealed, trumpMode: this.trumpMode,
+      trump: knowsTrump ? this.trump : null,
+      shownTrump: this.revealed && this.shownTrump ? { ...this.shownTrump } : null, // face up for everyone once revealed
+      myTrumpCard: seat === this.bidder && this.trumpCard ? { ...this.trumpCard } : null,
+      peek: seat === this.bidder && this.peekCard ? { ...this.peekCard } : null,
+      played: this.played.slice(), trick, tricksPlayed: this.tricksPlayed,
+      voids: this.voids.map(v => ({ ...v })), mustTrump: this.mustTrump,
+      active, winnerOf: tr => g.winnerOf(tr),
+      seatsAfter: s => { const out = []; let x = s; for (let i = 0; i < nPlayers - trick.length - 1; i++) { x = nextActive(x); out.push(x); } return out; }
+    };
+  }
+  nextHand() { this.dealer = next(this.dealer); this.beginHand(); }
+}
+
+const API = { isYou, MAX_BID, Game, SUITS, RANKS, POWER, PTS, SYM, NAMES, TEAM_NAMES, next, team, partner, pts, label, beatsEntry, mulberry32 };
+root.TwentyNine = API;
+if (typeof module !== 'undefined') module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// ===== 29 AI (heuristic) =====
+// The AI never touches the Game object. It gets `v = game.viewFor(seat)`: its own cards, the public
+// table (bids, played cards, the current trick, known voids) and the trump only if that seat knows it.
+// Partner's and opponents' hands, the undealt stock and the deck order are not in the view.
+(function (root) {
+'use strict';
+const E = root.TwentyNine || require('./engine.js');
+const { SUITS, RANKS, POWER, PTS, team, partner, pts } = E;
+
+// trump control (J, 9, marriage of the trump suit) counts heavily; points in side suits count for less
+const AI_PARAMS = { base: 6.5, sidePoint: 0.5, trumpPoint: 1.0, perTrump: 1.8, jack: 3.0, nine: 2.0, marriage: 3.0, strongLen: 3, partnerMargin: 1 };
+
+const byLowest = (a, b) => PTS[a.r] - PTS[b.r] || POWER[a.r] - POWER[b.r];
+const lowest = cs => cs.slice().sort(byLowest)[0];
+const richest = cs => cs.slice().sort((a, b) => PTS[b.r] - PTS[a.r] || POWER[a.r] - POWER[b.r])[0];
+const minPower = cs => cs.slice().sort((a, b) => POWER[a.r] - POWER[b.r])[0];
+const maxPower = cs => cs.slice().sort((a, b) => POWER[b.r] - POWER[a.r])[0];
+
+// cards this seat has not seen
+function unseenSet(v) {
+  const U = new Set();
+  for (const s of SUITS) for (const r of RANKS) U.add(r + s);
+  for (const id of v.played) U.delete(id);
+  for (const c of v.hand) U.delete(c.id);
+  if (v.myTrumpCard) U.delete(v.myTrumpCard.id);
+  return U;
+}
+function isMaster(c, U) { for (const r of RANKS) { if (r === c.r) return true; if (U.has(r + c.s)) return false; } return true; }
+
+// evaluate own (4-card) hand: best trump suit and a guess at what the partnership can make
+function estimate(hand, P = AI_PARAMS) {
+  let best = null;
+  for (const s of SUITS) {
+    const cs = hand.filter(c => c.s === s); if (!cs.length) continue;
+    const hasJ = cs.some(c => c.r === 'J'), has9 = cs.some(c => c.r === '9');
+    const mar = cs.some(c => c.r === 'K') && cs.some(c => c.r === 'Q');
+    const trumpPts = pts(cs), sidePts = pts(hand) - trumpPts;
+    const est = P.base + P.trumpPoint * trumpPts + P.sidePoint * sidePts + P.perTrump * cs.length
+      + (hasJ ? P.jack : 0) + (has9 ? P.nine : 0) + (mar ? P.marriage : 0);
+    // "control": the trump J, 9 or marriage, or a strong run of trumps (3+ of the 4 cards)
+    const control = hasJ || has9 || mar || cs.length >= P.strongLen;
+    const key = est + trumpPts * 0.01;
+    if (!best || key > best.key) best = { suit: s, est, key, count: cs.length, control, hasJ, has9, mar, trumpPts, sidePts };
+  }
+  return best;
+}
+
+// every decision carries a short `why` (shown in the developer thought bubbles; the engine ignores it)
+const W = (a, why) => { a.why = why; return a; };
+const L_ = c => E.label(c);
+const S_ = s => E.SYM[s];
+const pl = n => n + (n === 1 ? ' pt' : ' pts');
+
+function aiBid(v, L) {
+  const bids = L.filter(x => x.type === 'bid');
+  if (!bids.length) return W({ type: 'pass' }, 'Nothing higher left to bid.');
+  const min = bids[0].value;                        // for the holder this is "stay"
+  const e = estimate(v.hand), est = e.est + (v.rng() - 0.5);
+  const other = v.bidHolder === null ? null : v.seat === v.bidHolder ? v.challenger : v.bidHolder;
+  // against its partner the AI only knows the partner's bids, so it guesses: compete only with a clear edge
+  const vsPartner = other !== null && team(other) === team(v.seat);
+  const ctl = [e.hasJ && 'J', e.has9 && '9', e.mar && 'K+Q'].filter(Boolean);
+  const worth = `My 4 cards look worth ~${Math.round(est)} with ${S_(e.suit)} trump (${e.count}× ${S_(e.suit)}${ctl.length ? ', holding ' + ctl.join(', ') : ', no J/9/K+Q'}).`;
+  // hard rule: above 16 only with trump control
+  if (min > 16 && !e.control) return W({ type: 'pass' }, `${worth} No J, 9 or marriage in ${S_(e.suit)} — I won't go above 16.`);
+  if (est >= min + (vsPartner ? AI_PARAMS.partnerMargin : 0)) {
+    const stay = v.seat === v.bidHolder && min === v.bid;
+    return W({ type: 'bid', value: min }, `${worth} ${stay ? `Staying on ${min}: I hold priority.` : `Bidding ${min}.`}`);
+  }
+  return W({ type: 'pass' }, `${worth} ${vsPartner ? `Partner wants it at ${v.bid}; my hand isn't clearly better.` : `${min} is too high for me.`}`);
+}
+function aiTrump(v) {
+  const e = estimate(v.hand);
+  if (e.count === 1 && pts(v.hand) <= 2) { const i = Math.floor(v.rng() * 4); return W({ type: 'seventh', value: i }, `No suit worth naming — gambling on card #${5 + i} as a 7th card.`); }
+  const cs = v.hand.filter(c => c.s === e.suit);
+  return W({ type: 'trump', suit: e.suit }, `${S_(e.suit)} is my strongest suit: ${cs.map(L_).join(' ')}.`);
+}
+function canSweep(cards) {
+  for (const s of SUITS) {
+    const cs = cards.filter(c => c.s === s).sort((a, b) => POWER[b.r] - POWER[a.r]);
+    if (!cs.every((c, i) => c.r === RANKS[i])) return false;
+  }
+  return true;
+}
+const fullHand = v => v.hand.concat(v.myTrumpCard ? [v.myTrumpCard] : []);
+// doubling happens with only 4 cards each
+function aiDouble(v) {
+  const p = pts(v.hand);
+  return (v.target >= 19 && p >= 6) || (v.target >= 22 && p >= 4)
+    ? W({ type: 'double' }, `${v.target} is a big bid and I already hold ${p} pts in 4 cards — doubling.`)
+    : W({ type: 'noDouble' }, `${p} pts in 4 cards isn't enough to double ${v.target}.`);
+}
+function aiRedouble(v) {
+  const h = fullHand(v).concat(v.peek ? [v.peek] : []);
+  if (v.seat === v.bidder) {
+    const T = v.trump || (v.peek ? v.peek.s : null);
+    const tc = T ? h.filter(c => c.s === T).length : 0;
+    const peek = v.peek ? `My 7th card is ${L_(v.peek)}. ` : '';
+    return tc >= 3 && pts(h) >= 7 ? W({ type: 'redouble' }, `${peek}${tc} trumps and ${pts(h)} pts — redoubling.`)
+      : W({ type: 'noRedouble' }, `${peek}${tc} trumps, ${pts(h)} pts — not strong enough to redouble.`);
+  }
+  return pts(h) >= 7 ? W({ type: 'redouble' }, `I hold ${pts(h)} pts to back my partner — redoubling.`)
+    : W({ type: 'noRedouble' }, `Only ${pts(h)} pts — leaving it doubled.`);
+}
+
+// ===== card inference: who probably holds what =====
+// Samples layouts of the cards this seat hasn't seen that fit everything it knows: each player's card count,
+// the suits players have shown they're out of, a 7th card set aside under the trump deck, and a revealed
+// trump card still in the bidder's hand. Seeded from the visible state, so the same position gives the same read.
+const N_SAMPLES = 60, SAFE_P = 0.8;
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function infer(v, N = N_SAMPLES) {
+  const U = [...unseenSet(v)], seats = [0, 1, 2, 3].filter(s => s !== v.seat);
+  const cap = {}; for (const s of seats) cap[s] = v.handCounts ? v.handCounts[s] : 0;
+  const aside = v.single === null && !v.revealed && v.trumpMode === 'seventh' && v.seat !== v.bidder && v.bidder !== null;
+  const fixed = {};
+  if (v.shownTrump && U.includes(v.shownTrump.id)) fixed[v.shownTrump.id] = v.bidder;
+  const total = seats.reduce((n, s) => n + cap[s], 0) + (aside ? 1 : 0);
+  if (total !== U.length) return null;
+  const rnd = E.mulberry32(hashStr(v.seat + '|' + v.played.join() + '|' + v.hand.map(c => c.id).join()));
+  const allowed = id => seats.filter(s => !v.voids[s][id.slice(-1)]).length + (aside ? 1 : 0);
+  const free = U.filter(id => !(id in fixed));
+  const samples = [];
+  for (let n = 0; n < N; n++) {
+    for (let tries = 0; tries < 25; tries++) {
+      const left = { ...cap }, asg = {}; let asideLeft = aside ? 1 : 0, ok = true;
+      for (const id in fixed) { asg[id] = fixed[id]; left[fixed[id]]--; }
+      const order = free.map(id => [id, allowed(id) + rnd()]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+      for (const id of order) {
+        const s = id.slice(-1), opts = []; let tot = 0;
+        for (const t of seats) if (left[t] > 0 && !v.voids[t][s]) { opts.push([t, left[t]]); tot += left[t]; }
+        if (asideLeft) { opts.push(['A', 1]); tot += 1; }
+        if (!opts.length) { ok = false; break; }
+        let x = rnd() * tot, pick = opts[opts.length - 1][0];
+        for (const [t, wt] of opts) { x -= wt; if (x <= 0) { pick = t; break; } }
+        asg[id] = pick; if (pick === 'A') asideLeft = 0; else left[pick]--;
+      }
+      if (ok) { samples.push(asg); break; }
+    }
+  }
+  if (!samples.length) return null;
+  const cardsOf = (asg, s) => Object.keys(asg).filter(id => asg[id] === s);
+  return { samples, U, cardsOf };
+}
+const NM = s => E.NAMES[s];
+// chance that nobody in `seats` beats `entry` this trick, averaged over the sampled layouts
+function survive(v, inf, entry, seats, led) {
+  if (!seats.length) return 1;
+  if (!inf) return null;
+  const T = v.trump, rev = v.single === null && v.revealed;
+  let lost = 0;
+  for (const asg of inf.samples) {
+    let worst = 0;
+    for (const o of seats) {
+      const cs = inf.cardsOf(asg, o), follow = cs.filter(id => id.slice(-1) === led);
+      let b = 0;
+      if (follow.length) { if (!entry.asTrump && follow.some(id => POWER[id.slice(0, -1)] > POWER[entry.card.r])) b = 1; }
+      else if (v.single === null) {
+        if (rev) { const tr = cs.filter(id => id.slice(-1) === T); if (tr.some(id => !entry.asTrump || POWER[id.slice(0, -1)] > POWER[entry.card.r])) b = 1; }
+        else if (T) { if (cs.some(id => id.slice(-1) === T)) b = 0.7; }      // could ask for trump and trump it
+        else b = 0.35;                                                         // trump unknown to me: some risk
+      }
+      if (b > worst) worst = b;
+    }
+    lost += worst;
+  }
+  return 1 - lost / inf.samples.length;
+}
+// the most likely holder, among `seats`, of a card that beats `entry` in the led suit
+function likelyThreat(v, inf, entry, seats, led) {
+  if (!inf || !seats.length) return null;
+  let best = null;
+  for (const id of inf.U) {
+    if (id.slice(-1) !== led || POWER[id.slice(0, -1)] <= POWER[entry.card.r]) continue;
+    for (const o of seats) {
+      const p = inf.samples.filter(a => a[id] === o).length / inf.samples.length;
+      if (!best || p > best.p || (p === best.p && PTS[id.slice(0, -1)] > PTS[best.id.slice(0, -1)])) best = { id, seat: o, p };
+    }
+  }
+  return best && best.p > 0 ? best : null;
+}
+const threatText = th => th ? `${NM(th.seat)} probably holds ${th.id.slice(0, -1)}${S_(th.id.slice(-1))} (${Math.round(100 * th.p)}%)` : '';
+// chance that some opponent is out of `suit` and can trump it (or ask for trump) when I lead it
+function ruffRisk(v, inf, suit, opps) {
+  if (!inf || v.single !== null) return 0;
+  const T = v.trump; if (suit === T && v.revealed) return 0;
+  let risk = 0;
+  for (const asg of inf.samples) {
+    let w = 0;
+    for (const o of opps) {
+      const cs = inf.cardsOf(asg, o);
+      if (cs.some(id => id.slice(-1) === suit)) continue;
+      const b = v.revealed ? (cs.some(id => id.slice(-1) === T) ? 1 : 0) : T ? (cs.some(id => id.slice(-1) === T) ? 0.7 : 0) : 0.35;
+      if (b > w) w = b;
+    }
+    risk += w;
+  }
+  return risk / inf.samples.length;
+}
+
+// Aiman's habit: when feeding points to partner's safe trick, keep top cards (e.g. a J that is still the
+// highest of its suit) for winning a trick later, and give an A or 10 instead.
+const KEEP_MASTERS = { void: true, follow: false };
+function feedPartner(cs, U) {
+  const keepers = cs.filter(c => PTS[c.r] > 0 && isMaster(c, U));
+  const others = cs.filter(c => !keepers.includes(c));
+  const pointy = others.filter(c => PTS[c.r] > 0);
+  if (!keepers.length) return [richest(cs), null];
+  if (pointy.length) return [richest(pointy), keepers];
+  if (others.length) return [lowest(others), keepers];
+  return [richest(cs), null];
+}
+
+function aiLead(v, plays, U, T, inf) {
+  const me = team(v.seat);
+  const opps = [0, 1, 2, 3].filter(s => team(s) !== me && v.active(s));
+  const oppVoid = s => opps.some(o => v.voids[o][s]);
+  if (T && v.revealed && team(v.bidder) === me) {          // bidding side: draw trumps
+    const tr = plays.filter(c => c.s === T);
+    const out = [...U].filter(id => id.slice(-1) === T).length;
+    if (tr.length >= 2 && out > 0) {
+      const m = tr.filter(c => isMaster(c, U));
+      return m.length ? [maxPower(m), `Drawing trumps: ${out} still out, leading the top trump.`] : [minPower(tr), `Drawing trumps: ${out} still out, leading a low one.`];
+    }
+  }
+  const nonT = T ? plays.filter(c => c.s !== T) : plays;
+  const pool = nonT.length ? nonT : plays;
+  const masters = pool.filter(c => isMaster(c, U) && !oppVoid(c.s) && PTS[c.r] > 0);
+  if (masters.length) { const c = richest(masters); return [c, `${L_(c)} is the highest ${S_(c.s)} left — cashing it.`]; }
+  if (v.revealed && v.single === null) {                   // partner has shown a void and can ruff
+    const p = partner(v.seat);
+    const ruffable = pool.filter(c => v.voids[p][c.s] && !oppVoid(c.s) && !v.voids[p][T]);
+    if (ruffable.length) { const c = lowest(ruffable); return [c, `Partner is out of ${S_(c.s)} and may trump it.`]; }
+  }
+  const safe = pool.filter(c => !oppVoid(c.s));
+  const p2 = safe.length ? safe : pool;
+  const len = s => v.hand.filter(c => c.s === s).length;
+  const c = p2.slice().sort((a, b) => PTS[a.r] - PTS[b.r] || len(b.s) - len(a.s) || POWER[a.r] - POWER[b.r])[0];
+  return [c, `No sure winner — leading a cheap card from my ${len(c.s)}-card ${S_(c.s)}.`];
+}
+
+function aiPlay(v, L) {
+  const seat = v.seat, hand = v.hand;
+  const plays = L.filter(a => a.type === 'play').map(a => hand.find(c => c.id === a.id));
+  const canAsk = L.some(a => a.type === 'askTrump');
+  if (!plays.length) return W({ type: 'askTrump' }, 'My last card is the hidden trump — revealing it.');
+  const P = (c, why) => W({ type: 'play', id: c.id }, why);
+  const U = unseenSet(v);
+  const T = v.trump;                                       // null unless this seat knows trump
+  const me = team(seat);
+  let infC; const inf = () => (infC === undefined ? (infC = infer(v)) : infC);   // only for explanations
+  if (v.trick.length === 0) { const [c, why] = aiLead(v, plays, U, T, null); return P(c, why); }
+
+  const led = v.trick[0].card.s;
+  const w = v.winnerOf(v.trick);
+  const partnerWin = team(w.seat) === me;
+  const oppsAfter = v.seatsAfter(seat).filter(s => team(s) !== me);
+  const trickPts = pts(v.trick.map(t => t.card));
+  const exactSafe = oppsAfter.length === 0 || (isMaster(w.card, U) && (w.asTrump || oppsAfter.every(s => !v.voids[s][led])));
+  // decisions use the exact rules (in head-to-head tests these beat the sampled card inference)
+  const safe = exactSafe;
+  const holds = c => isMaster(c, U) && oppsAfter.every(s => !v.voids[s][led]);
+  const beats = c => E.beatsEntry({ card: c, asTrump: v.single === null && v.revealed && c.s === T }, w, led);
+  const who = partnerWin ? 'Partner' : 'Opponent';
+
+  if (v.mustTrump === seat) {
+    if (partnerWin && safe) { const nb = plays.filter(c => !beats(c)); if (nb.length) { const c = minPower(nb); return P(c, `Must play trump; partner already has it, so the lowest: ${L_(c)}.`); } }
+    const r = plays.filter(beats);
+    if (r.length) { const c = minPower(r); return P(c, `Must play trump — ${L_(c)} is the cheapest that wins.`); }
+    const c = minPower(plays); return P(c, `Must play trump but can't win — lowest: ${L_(c)}.`);
+  }
+  if (hand.some(c => c.s === led)) {                       // following suit
+    if (partnerWin) {
+      if (safe) {
+        if (KEEP_MASTERS.follow) { const [c, kept] = feedPartner(plays, U); return P(c, `Partner's trick is safe — adding ${L_(c)}${kept ? `, keeping ${kept.map(L_).join(' ')} to win a trick later` : ''}.`); }
+        const c = richest(plays); return P(c, `Partner's trick is safe — adding points with ${L_(c)}.`);
+      }
+      const th = likelyThreat(v, inf(), w, oppsAfter, led);
+      const m = plays.filter(c => beats(c) && holds(c));
+      if (m.length) { const c = minPower(m); return P(c, `Partner could be beaten${th ? ' — ' + threatText(th) : ''}. Securing it with ${L_(c)}.`); }
+      const c = lowest(plays); return P(c, `Partner is winning but could be beaten${th ? ' — ' + threatText(th) : ''}. Playing low: ${L_(c)}.`);
+    }
+    const beaters = plays.filter(beats);
+    if (beaters.length) {
+      if (oppsAfter.length === 0) { const c = minPower(beaters); return P(c, `Last to play — winning cheaply with ${L_(c)} (+${trickPts + PTS[c.r]}).`); }
+      const m = beaters.filter(holds);
+      if (m.length) { const c = minPower(m); return P(c, `${L_(c)} can't be beaten in ${S_(led)} — taking it.`); }
+      if (trickPts >= 2) { const c = maxPower(beaters); return P(c, `${pl(trickPts)} on the table — trying my best ${S_(led)}: ${L_(c)}.`); }
+    }
+    const c = lowest(plays); return P(c, `${who} is winning and I can't take it — throwing ${L_(c)}.`);
+  }
+  // void in the led suit
+  const trumps = T ? plays.filter(c => c.s === T) : [];
+  const others = T ? plays.filter(c => c.s !== T) : plays;
+  const pool = others.length ? others : plays;
+  if (partnerWin && safe) {
+    if (KEEP_MASTERS.void) { const [c, kept] = feedPartner(pool, U); return P(c, `Out of ${S_(led)}; partner's trick is safe — giving ${L_(c)}${kept ? `, keeping ${kept.map(L_).join(' ')} to win a trick later` : ''}.`); }
+    const c = richest(pool); return P(c, `Out of ${S_(led)}; partner's trick is safe — giving points: ${L_(c)}.`);
+  }
+  // partner is winning but a higher card of the led suit is still out with an opponent who may hold it:
+  // trump to protect the trick when points are on the table or the threatening card carries points
+  if (partnerWin && !safe && trumps.length && (v.revealed || seat === v.bidder)) {
+    const higher = [...U].filter(id => id.slice(-1) === led).map(id => ({ r: id.slice(0, -1) })).filter(c => POWER[c.r] > POWER[w.card.r]);
+    const threatPts = Math.max(0, ...higher.map(c => PTS[c.r]));
+    const r = trumps.filter(c => w.asTrump ? POWER[c.r] > POWER[w.card.r] : true);
+    if (r.length && (trickPts >= 1 || threatPts >= 1)) {
+      const th = likelyThreat(v, inf(), w, oppsAfter, led);
+      const overtrump = oppsAfter.some(s => v.voids[s][led]);           // an opponent after me might trump over
+      const m = r.filter(c => isMaster(c, U)), c = overtrump && m.length ? minPower(m) : minPower(r);
+      const why = th ? threatText(th) : 'it can still be beaten';
+      if (!v.revealed) return W({ type: 'askTrump' }, `Partner's ${L_(w.card)} is at risk — ${why}. Revealing trump to protect it.`);
+      return P(c, `Partner's ${L_(w.card)} is at risk — ${why}. Trumping with ${L_(c)} to protect the trick.`);
+    }
+  }
+  if (v.revealed) {
+    if (!partnerWin && trumps.length) {
+      const r = trumps.filter(beats);
+      if (r.length && (trickPts >= 1 || v.tricksPlayed >= 5)) { const c = minPower(r); return P(c, `Out of ${S_(led)} — trumping with ${L_(c)} to win this trick (${pl(trickPts)} so far).`); }
+    }
+    const c = lowest(pool); return P(c, `Out of ${S_(led)}, not worth trumping — discarding ${L_(c)}.`);
+  }
+  const thr = team(v.bidder) === me ? 1 : 2;
+  if (canAsk && !partnerWin && trickPts >= thr) return W({ type: 'askTrump' }, `Out of ${S_(led)} and opponents are winning ${pl(trickPts)} — ${seat === v.bidder ? 'revealing' : 'asking for'} trump.`);
+  const c = lowest(pool);
+  if (seat === v.bidder && T) return P(c, `Out of ${S_(led)} — keeping trump secret for now, discarding ${L_(c)}.`);
+  return P(c, `Out of ${S_(led)}; ${partnerWin ? 'partner is winning' : `only ${pl(trickPts)} at stake`} — not asking for trump, discarding ${L_(c)}.`);
+}
+
+function aiChoose(v, L) {
+  if (!L.length) return null;
+  switch (v.phase) {
+    case 'shuffle': { const n = 1 + Math.floor(v.rng() * 3); return W({ type: 'shuffle', value: n }, `Shuffling ${n}×.`); }
+    case 'cut': { const n = 4 + Math.floor(v.rng() * 24); return W({ type: 'cut', value: n }, `Cutting ${n} cards.`); }
+    case 'redeal': return W({ type: 'redeal' }, 'No points in my first 4 cards — asking for a redeal.');
+    case 'bid': return aiBid(v, L);
+    case 'trump': return aiTrump(v);
+    case 'double': return aiDouble(v);
+    case 'redouble': return aiRedouble(v);
+    case 'single': return canSweep(fullHand(v)) ? W({ type: 'single' }, 'Every card I hold is the top of its suit — single hand!') : W({ type: 'noSingle' }, '');
+    case 'play': return aiPlay(v, L);
+  }
+  return L[0];
+}
+// the only bridge between game and AI: a filtered view plus the legal moves
+const aiAct = (g, seat) => aiChoose(g.viewFor(seat), g.legal(seat));
+
+const API = { KEEP_MASTERS, aiAct, aiChoose, estimate, AI_PARAMS, canSweep, unseenSet, isMaster, fullHand, infer, survive };
+root.TwentyNineAI = API;
+if (typeof module !== 'undefined') module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// ===== Eigen: an AI partner that learns from the user's own decisions =====
+// Each recorded decision keeps what the user could see (a compact player view), the legal moves,
+// the move picked and an optional note. A conditional-logit model per decision type scores every
+// legal move from interpretable features. Its prior is "do what the standard AI does", so with little
+// data Eigen plays like the standard AI and drifts toward the user's style as decisions accumulate.
+(function (root) {
+'use strict';
+const E = root.TwentyNine || require('./engine.js');
+const AI = root.TwentyNineAI || require('./ai.js');
+const { SUITS, POWER, PTS, team, partner, pts, label, SYM, beatsEntry } = E;
+
+const GROUPS = { bid: 'bid', trump: 'trump', play: 'play', double: 'yes', redouble: 'yes', single: 'yes', redeal: 'yes' };
+const PHRASES = {
+  heur: 'the standard move', ask: 'asking for trump', cpts: 'playing point cards', rank: 'playing high cards',
+  master: 'playing the top card left', wins: 'winning the trick', lead: 'leading', leadMaster: 'leading a top card',
+  leadPts: 'leading point cards', leadTrump: 'leading trumps', smear: "adding points to partner's trick",
+  smearSafe: "adding points when partner's trick is safe", beatOpp: 'beating the opponents',
+  lastWin: 'winning cheaply as last player', winPts: 'taking tricks with points', ruff: 'trumping when out of suit',
+  dumpPts: 'throwing points when out of suit', cheapest: 'playing the cheapest card', highest: 'playing the highest card',
+  askPts: 'asking for trump when points are on the table', askPartner: 'asking for trump while partner is winning',
+  askOwn: 'asking for trump when your team bid', askLate: 'asking for trump late in the hand',
+  askMany: 'asking for trump with many cards left', suitLen: 'playing from long suits', leadLong: 'leading from a long suit',
+  trumpCard: 'playing trump-suit cards',
+  pass: 'passing', strong: 'bidding only with a strong hand', control: 'bidding with trump control', high: 'bidding high',
+  vsPartner: 'competing with partner', stay: 'staying on a bid', open: 'opening the bidding', jump: 'jump bids',
+  side: 'bidding on side-suit points', tpts: 'bidding on trump points', len: 'bidding on trump length',
+  seventh: 'taking a 7th card', tlen: 'picking long trump suits', tptsT: 'picking trump suits with points',
+  j: 'picking the suit with the J', n9: 'picking the suit with the 9', mar: 'picking the marriage suit',
+  absent: "picking a suit you don't hold", weak7: 'taking a 7th card with a weak hand', pos7: 'picking a later 7th card',
+  yes: 'saying yes', yHigh: 'saying yes when the bid is high', yPts: 'saying yes with many points', yLen: 'saying yes with trump length'
+};
+let PRIOR = 2.0, LAMBDA = 0.005, ITERS = 400, LR = 0.5;
+const setHyper = (p, l) => { PRIOR = p; LAMBDA = l; };
+
+// ---------- compact, storable views ----------
+const C = id => ({ r: id.slice(0, -1), s: id.slice(-1), id });
+function compactView(v) {
+  return {
+    seat: v.seat, phase: v.phase, hand: v.hand.map(c => c.id), bid: v.bid, bidHolder: v.bidHolder, challenger: v.challenger,
+    bidder: v.bidder, target: v.target, mult: v.mult, single: v.single, revealed: v.revealed, trumpMode: v.trumpMode,
+    trump: v.trump, myTrumpCard: v.myTrumpCard ? v.myTrumpCard.id : null, peek: v.peek ? v.peek.id : null,
+    shownTrump: v.shownTrump ? v.shownTrump.id : null, played: v.played.slice(),
+    trick: v.trick.map(t => [t.seat, t.card.id, t.asTrump ? 1 : 0]), tricksPlayed: v.tricksPlayed,
+    voids: v.voids, mustTrump: v.mustTrump, handCounts: v.handCounts
+  };
+}
+function hydrate(cv) {
+  const trick = cv.trick.map(([seat, id, t]) => ({ seat, card: C(id), asTrump: !!t }));
+  const single = cv.single, nP = single === null ? 4 : 3;
+  const active = s => single === null || s !== partner(single);
+  const nextA = s => { let n = (s + 1) % 4; while (!active(n)) n = (n + 1) % 4; return n; };
+  return {
+    ...cv, rng: () => 0.5, hand: cv.hand.map(C), myTrumpCard: cv.myTrumpCard ? C(cv.myTrumpCard) : null,
+    peek: cv.peek ? C(cv.peek) : null, shownTrump: cv.shownTrump ? C(cv.shownTrump) : null, trick, active,
+    winnerOf: tr => { const led = tr[0].card.s; let b = tr[0]; for (const t of tr.slice(1)) if (beatsEntry(t, b, led)) b = t; return b; },
+    seatsAfter: s => { const o = []; let x = s; for (let i = 0; i < nP - trick.length - 1; i++) { x = nextA(x); o.push(x); } return o; }
+  };
+}
+const sameAct = (a, b) => a && b && a.type === b.type && a.id === b.id && a.value === b.value && a.suit === b.suit;
+const strip = a => { const o = { type: a.type }; if (a.id !== undefined) o.id = a.id; if (a.value !== undefined) o.value = a.value; if (a.suit !== undefined) o.suit = a.suit; return o; };
+
+// candidate moves Eigen considers (bids: pass and up to 3 above the minimum)
+function candidates(v, L) {
+  if (v.phase !== 'bid') return L.map(strip);
+  const bids = L.filter(a => a.type === 'bid');
+  return [{ type: 'pass' }].concat(bids.slice(0, 4).map(strip));
+}
+
+// ---------- features ----------
+function features(v, cands, heur) {
+  const g = GROUPS[v.phase];
+  const isH = a => sameAct(a, heur) ? 1 : 0;
+  if (g === 'bid') {
+    const e = AI.estimate(v.hand), min = Math.min(...cands.filter(a => a.type === 'bid').map(a => a.value).concat([99]));
+    const other = v.bidHolder === null ? null : v.seat === v.bidHolder ? v.challenger : v.bidHolder;
+    const vsP = other !== null && team(other) === team(v.seat) ? 1 : 0;
+    return cands.map(a => a.type === 'pass' ? { heur: isH(a), pass: 1 } : {
+      heur: isH(a), strong: (e.est - a.value) / 4, control: e.control ? 1 : 0, high: (a.value - 16) / 8, vsPartner: vsP,
+      stay: v.seat === v.bidHolder && a.value === v.bid ? 1 : 0, open: v.bidHolder === null ? 1 : 0, jump: (a.value - min) / 3,
+      side: e.sidePts / 7, tpts: e.trumpPts / 7, len: e.count / 4
+    });
+  }
+  if (g === 'trump') {
+    const maxCount = Math.max(...SUITS.map(s => v.hand.filter(c => c.s === s).length));
+    return cands.map(a => {
+      if (a.type === 'seventh') return { heur: isH(a), seventh: 1, weak7: (4 - maxCount) / 4 - pts(v.hand) / 14, pos7: a.value / 3 };
+      const cs = v.hand.filter(c => c.s === a.suit);
+      return {
+        heur: isH(a), tlen: cs.length / 4, tptsT: pts(cs) / 7, j: cs.some(c => c.r === 'J') ? 1 : 0, n9: cs.some(c => c.r === '9') ? 1 : 0,
+        mar: cs.some(c => c.r === 'K') && cs.some(c => c.r === 'Q') ? 1 : 0, absent: cs.length ? 0 : 1
+      };
+    });
+  }
+  if (g === 'yes') {
+    const yesType = { double: 'double', redouble: 'redouble', single: 'single', redeal: 'redeal' }[v.phase];
+    const h = AI.fullHand(v).concat(v.peek ? [v.peek] : []);
+    const T = v.trump || (v.peek ? v.peek.s : null);
+    return cands.map(a => a.type === yesType
+      ? { heur: isH(a), yes: 1, yHigh: (v.target || 16) / 28, yPts: pts(h) / 10, yLen: T ? h.filter(c => c.s === T).length / 4 : 0 }
+      : { heur: isH(a) });
+  }
+  // play
+  const U = AI.unseenSet(v), T = v.trump, me = team(v.seat), lead = v.trick.length === 0;
+  const led = lead ? null : v.trick[0].card.s;
+  const w = lead ? null : v.winnerOf(v.trick);
+  const partnerWin = !lead && team(w.seat) === me;
+  const oppsAfter = lead ? [] : v.seatsAfter(v.seat).filter(s => team(s) !== me);
+  const last = !lead && v.seatsAfter(v.seat).length === 0;
+  const trickPts = pts(v.trick.map(t => t.card));
+  const safe = !lead && (oppsAfter.length === 0 || (AI.isMaster(w.card, U) && (w.asTrump || oppsAfter.every(s => !v.voids[s][led]))));
+  const voidCase = !lead && !v.hand.some(c => c.s === led);
+  const cardCands = cands.filter(a => a.type === 'play').map(a => v.hand.find(c => c.id === a.id));
+  const minV = cardCands.length ? Math.min(...cardCands.map(c => PTS[c.r] * 10 + POWER[c.r])) : 0;
+  const maxP = cardCands.length ? Math.max(...cardCands.map(c => POWER[c.r])) : 0;
+  const len = s => v.hand.filter(c => c.s === s).length;
+  const myTeamBid = v.bidder !== null && team(v.bidder) === me ? 1 : 0;
+  return cands.map(a => {
+    if (a.type === 'askTrump') return {
+      heur: isH(a), ask: 1, askPts: trickPts / 6, askPartner: partnerWin ? 1 : 0, askOwn: myTeamBid,
+      askLate: v.tricksPlayed / 8, askMany: v.hand.length / 8
+    };
+    const c = v.hand.find(x => x.id === a.id);
+    const wins = lead ? 0 : (beatsEntry({ card: c, asTrump: v.single === null && v.revealed && c.s === T }, w, led) ? 1 : 0);
+    const p = PTS[c.r] / 3, master = AI.isMaster(c, U) ? 1 : 0, follow = !lead && c.s === led;
+    return {
+      heur: isH(a), cpts: p, rank: POWER[c.r] / 8, master, wins, lead: lead ? 1 : 0, leadMaster: lead ? master : 0,
+      leadPts: lead ? p : 0, leadTrump: lead && T && c.s === T ? 1 : 0, smear: follow && partnerWin ? p : 0,
+      smearSafe: partnerWin && safe ? p : 0, beatOpp: !partnerWin && wins ? 1 : 0, lastWin: last && wins ? 1 : 0,
+      winPts: wins * trickPts / 6, ruff: voidCase && T && v.revealed && c.s === T ? 1 : 0, dumpPts: voidCase ? p : 0,
+      cheapest: PTS[c.r] * 10 + POWER[c.r] === minV ? 1 : 0, highest: POWER[c.r] === maxP ? 1 : 0,
+      suitLen: len(c.s) / 8, leadLong: lead ? len(c.s) / 8 : 0, trumpCard: T && c.s === T ? 1 : 0
+    };
+  });
+}
+
+// ---------- recording ----------
+function record(v, L, a, note) {
+  if (v.phase === 'shuffle' || v.phase === 'cut') return { stat: v.phase, value: a.value };
+  if (!GROUPS[v.phase]) return null;
+  const cands = candidates(v, L);
+  let pick = cands.findIndex(c => sameAct(c, a));
+  if (pick < 0) { cands.push(strip(a)); pick = cands.length - 1; } // e.g. a jump bid beyond the usual range
+  const d = { cv: compactView(v), cands, pick };
+  if (note && note.trim()) d.note = note.trim().slice(0, 300);
+  return d;
+}
+
+// ---------- training (conditional logit, L2 toward the "standard move" prior) ----------
+function prepare(decisions) {
+  const out = [];
+  for (const d of decisions) {
+    if (d.stat || !d.cv || !GROUPS[d.cv.phase]) continue;
+    const v = hydrate(d.cv);
+    const heur = AI.aiChoose(v, d.cands);
+    out.push({ g: GROUPS[d.cv.phase], ph: d.cv.phase, f: features(v, d.cands, heur), pick: d.pick, note: d.note || null, heurIdx: d.cands.findIndex(c => sameAct(c, heur)) });
+  }
+  return out;
+}
+function score(w, f) { let s = 0; for (const k in f) s += (w[k] || 0) * f[k]; return s; }
+function fit(items) {
+  const keys = new Set(); for (const it of items) for (const f of it.f) for (const k in f) keys.add(k);
+  const w = {}; for (const k of keys) w[k] = k === 'heur' ? PRIOR : 0;
+  const N = items.length || 1;
+  for (let it = 0; it < ITERS; it++) {
+    const grad = {}; for (const k of keys) grad[k] = 0;
+    for (const x of items) {
+      const s = x.f.map(f => score(w, f)), m = Math.max(...s), e = s.map(v => Math.exp(v - m)), Z = e.reduce((a, b) => a + b, 0);
+      x.f.forEach((f, i) => { const p = e[i] / Z; for (const k in f) grad[k] -= p * f[k]; });
+      for (const k in x.f[x.pick]) grad[k] += x.f[x.pick][k];
+    }
+    // stay close to the standard AI while data is scarce; loosen as decisions accumulate
+    const lam = LAMBDA + 0.3 / N;
+    for (const k of keys) w[k] += LR * (grad[k] / N - lam * (w[k] - (k === 'heur' ? PRIOR : 0)));
+  }
+  return w;
+}
+function train(decisions) {
+  const items = prepare(decisions), byG = {};
+  for (const it of items) (byG[it.g] = byG[it.g] || []).push(it);
+  const model = { w: {}, n: {}, notes: {}, stats: { shuffle: [], cut: [] } };
+  for (const g in byG) { model.w[g] = fit(byG[g]); model.n[g] = byG[g].length; }
+  for (const it of items) if (it.note) (model.notes[it.ph] = model.notes[it.ph] || []).push({ f: it.f[it.pick], note: it.note });
+  for (const d of decisions) if (d.stat) model.stats[d.stat].push(d.value);
+  return model;
+}
+// how often the model's top move equals the user's move, on decisions it was not trained on (5-fold)
+function agreement(decisions) {
+  const items = prepare(decisions).filter(x => x.f.length > 1); if (items.length < 20) return null;
+  let eig = 0, std = 0, dn = 0, dEig = 0;
+  for (let k = 0; k < 5; k++) {
+    const tr = items.filter((_, i) => i % 5 !== k), te = items.filter((_, i) => i % 5 === k), W = {};
+    const byG = {}; for (const it of tr) (byG[it.g] = byG[it.g] || []).push(it);
+    for (const g in byG) W[g] = fit(byG[g]);
+    for (const x of te) {
+      const w = W[x.g] || { heur: PRIOR }, s = x.f.map(f => score(w, f)), hit = s.indexOf(Math.max(...s)) === x.pick;
+      if (hit) eig++;
+      if (x.heurIdx === x.pick) std++; else { dn++; if (hit) dEig++; }
+    }
+  }
+  // eigen / standard: share of real choices matched; differs: when you didn't make the standard move, how often Eigen still matched you
+  return { eigen: eig / items.length, standard: std / items.length, n: items.length, differs: dn ? dEig / dn : null, nDiffer: dn };
+}
+// ---------- acting ----------
+const mode = arr => { const c = {}; let b = null; for (const x of arr) { c[x] = (c[x] || 0) + 1; if (b === null || c[x] > c[b]) b = x; } return b; };
+function describe(a) {
+  switch (a.type) {
+    case 'play': return label(C(a.id)); case 'askTrump': return 'ask for trump'; case 'pass': return 'pass';
+    case 'bid': return 'bid ' + a.value; case 'trump': return SYM[a.suit] + ' as trump'; case 'seventh': return 'a 7th card';
+    default: return a.type.replace(/^no/, 'no ').toLowerCase();
+  }
+}
+function choose(v, L, model) {
+  const heurLive = AI.aiChoose(v, L);
+  if (v.phase === 'shuffle' && model && model.stats.shuffle.length) { const n = mode(model.stats.shuffle); return { type: 'shuffle', value: n, why: `Shuffling ${n}× — like you usually do.` }; }
+  if (v.phase === 'cut' && model && model.stats.cut.length) {
+    const s = model.stats.cut.slice().sort((a, b) => a - b), n = s[Math.floor(s.length / 2)];
+    return { type: 'cut', value: n, why: n ? `Cutting ${n}, about where you cut.` : 'Leaving the deck uncut, like you do.' };
+  }
+  const g = GROUPS[v.phase];
+  if (!model || !g || !model.w[g]) return heurLive;
+  const vv = { ...v, rng: () => 0.5 };
+  let cands = candidates(vv, L);
+  if (v.phase === 'play' && v.trick.length && cands.some(c => c.type === 'askTrump')) {
+    // hard rule: no asking for trump when partner holds the trick with a card nobody can beat
+    const w = vv.winnerOf(vv.trick), U = AI.unseenSet(vv), led = vv.trick[0].card.s;
+    const opps = vv.seatsAfter(v.seat).filter(s => team(s) !== team(v.seat));
+    if (team(w.seat) === team(v.seat) && (opps.length === 0 || (AI.isMaster(w.card, U) && opps.every(s => !vv.voids[s][led])))) cands = cands.filter(c => c.type !== 'askTrump');
+  }
+  const heur = AI.aiChoose(vv, cands);
+  const F = features(vv, cands, heur), w = model.w[g];
+  const s = F.map(f => score(w, f)), m = Math.max(...s), e = s.map(x => Math.exp(x - m)), Z = e.reduce((a, b) => a + b, 0);
+  const i = s.indexOf(m), pick = { ...cands[i] }, pct = Math.round(100 * e[i] / Z);
+  const hi = cands.findIndex(c => sameAct(c, heur));
+  let why;
+  if (i === hi) why = heur.why ? `${heur.why} (Eigen agrees, ${pct}% sure.)` : '';
+  else {
+    let best = null, bv = 0;
+    for (const k in w) { if (k === 'heur') continue; const d = w[k] * ((F[i][k] || 0) - ((hi >= 0 && F[hi][k]) || 0)); if (d > bv) { bv = d; best = k; } }
+    why = `Your style: ${best ? PHRASES[best] || best : 'a different read'} — ${describe(pick)} (${pct}% sure). The standard AI would ${hi >= 0 ? describe(cands[hi]) : 'play differently'}.`;
+  }
+  // quote the user's own note from the most similar recorded decision, if close enough
+  const notes = v.phase === 'single' ? [] : (model.notes[v.phase] || []);
+  let near = null, nd = Infinity;
+  for (const n of notes) { let d = 0; const ks = new Set([...Object.keys(n.f), ...Object.keys(F[i])]); for (const k of ks) d += ((n.f[k] || 0) - (F[i][k] || 0)) ** 2; if (d < nd) { nd = d; near = n; } }
+  if (why && near && nd < 0.6) why += ` You once noted: “${near.note}”`;
+  pick.why = why;
+  return pick;
+}
+const act = (game, seat, model) => choose(game.viewFor(seat), game.legal(seat), model);
+
+const API = { describe, setHyper, record, train, agreement, choose, act, prepare, compactView, hydrate, GROUPS };
+root.Eigen = API;
+if (typeof module !== 'undefined') module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+'use strict';
+// ===== DEVELOPER MODE: AI thought bubbles. Set to false before sharing the game. =====
+const DEV_THOUGHTS=false;
+// ===== FRIENDS BUILD: a standalone copy for friends (no Claude features; moves exported with a Send button) =====
+const FRIEND_BUILD=true;
+const {MAX_BID,Game,SYM,NAMES,TEAM_NAMES,team,partner,pts,PTS,POWER}=TwentyNine;
+const {aiAct}=TwentyNineAI;
+let g=new Game();
+window.__game=g;
+// ===== Eigen state =====
+const DEALS=[["AC,9H,KC,QD,KD,7C,10H,QC,JC,10C,8S,QS,KS,9S,KH,JS,7D,JD,QH,10D,8D,AS,10S,8C,7S,7H,JH,8H,AD,9C,9D,AH",0,"strong"],["AS,10H,7D,7C,10C,QS,8S,7H,AC,8C,9D,KC,AH,10S,KS,JH,AD,KD,QD,QH,JC,10D,7S,9H,JD,JS,QC,9C,8H,9S,8D,KH",2,"defense"],["8S,JD,7S,QH,10S,10H,JC,8D,AS,7C,9C,JH,9S,7D,QD,7H,9H,KD,KH,AH,AD,QS,8C,JS,9D,QC,AC,KC,10C,10D,KS,8H",1,"borderline"],["8H,9C,9S,KH,AS,10D,JH,9H,JC,10H,QS,QH,7S,JD,QC,8S,8C,QD,7C,9D,AH,AC,JS,KC,7H,10S,8D,10C,KD,AD,7D,KS",1,"oppStrong"],["9D,10S,8H,KH,AD,QS,JC,KS,AC,JH,9S,8C,10D,KC,QC,7C,7D,JD,9H,QD,7S,8S,JS,KD,10C,9C,AS,10H,7H,8D,AH,QH",2,"marriage"],["10D,QD,10C,7S,AS,10H,9S,7C,AD,KH,JD,9C,8C,7H,KD,JS,KS,9D,9H,AH,QC,8S,AC,QS,8H,7D,8D,KC,10S,QH,JH,JC",0,"noSuit"],["QC,9C,JD,KC,8S,7H,10D,8H,AS,QD,JS,AD,KD,7C,AH,QS,KS,7D,9S,AC,JH,QH,10H,KH,JC,8C,7S,8D,9H,10C,10S,9D",3,"strong"],["7C,QS,JD,7H,AS,QC,AC,8H,10D,QD,8C,QH,9C,10C,8S,9D,8D,9S,7D,KS,KH,AD,10H,JS,7S,AH,10S,9H,JH,JC,KC,KD",1,"defense"],["AH,KD,9H,JC,10H,10C,JS,KS,JD,AS,8S,AD,AC,8H,QD,9S,10S,QS,7D,KC,10D,7S,8D,9D,JH,8C,7H,QC,7C,QH,9C,KH",1,"borderline"],["9C,QC,KC,JC,7H,QH,JS,AD,9S,AS,8S,8D,10S,7S,10H,7D,AC,JD,JH,AH,8H,8C,10D,KS,KH,10C,QS,9D,KD,9H,QD,7C",2,"oppStrong"],["AD,QC,AS,QH,10C,JS,8C,9C,QD,KD,KS,10H,7D,9H,AC,9D,8S,JD,AH,JH,10S,9S,8H,7C,7H,10D,QS,JC,8D,KH,7S,KC",1,"marriage"],["10H,KS,JD,10D,9C,JS,10C,KC,AH,7S,9D,QC,JC,AS,AC,9H,9S,AD,7D,QS,7H,7C,8H,8C,KH,QD,8D,JH,8S,KD,10S,QH",1,"noSuit"],["10C,JC,AC,AD,QC,JD,KS,AH,AS,KC,7D,9H,8S,7S,9D,JH,QS,7H,8D,8C,8H,7C,QD,10D,9S,10H,9C,KD,10S,QH,JS,KH",3,"strong"],["7C,KH,JC,KD,AD,8C,QS,8S,JD,AS,KS,10C,10H,7S,QD,AH,JH,8H,9H,9C,7H,9S,AC,10S,JS,QH,8D,7D,QC,KC,10D,9D",0,"defense"],["AD,10S,AC,JH,JD,KH,AS,KD,JS,10H,9D,8D,JC,KC,7C,10C,QH,9H,7S,7D,10D,8S,8H,AH,KS,7H,QS,9S,8C,9C,QD,QC",1,"borderline"],["KD,AD,7H,KC,8C,7S,7C,10S,9S,10H,QH,10C,KS,9C,JC,JD,AC,QC,KH,JH,AS,AH,QD,8H,JS,8D,8S,9D,QS,10D,9H,7D",1,"oppStrong"],["QH,AH,AD,JC,KS,JH,QS,7D,JS,8H,QD,AC,JD,9C,10S,KC,9H,8S,QC,10C,8D,AS,KD,7C,8C,7S,10D,7H,KH,9D,9S,10H",2,"marriage"],["AS,JH,AH,8D,AC,8S,KD,10S,10C,JS,9H,JD,8C,7D,9S,10H,8H,10D,9C,QD,QC,KH,9D,KS,KC,QH,7C,QS,7S,7H,AD,JC",0,"noSuit"],["7S,9C,JD,9D,QC,8D,10H,KS,8H,10S,10C,AS,AD,9S,9H,QD,AH,KH,10D,8C,JH,7D,JS,7H,AC,JC,KD,7C,QH,KC,8S,QS",3,"strong"],["JD,7H,KS,KC,8D,AH,JC,7C,9S,QC,7D,10H,QS,10D,8H,7S,AD,JS,10C,KD,8S,9D,AS,9C,9H,8C,JH,10S,AC,KH,QD,QH",0,"defense"],["9D,AS,8H,AC,8S,JS,10D,JC,7D,9C,KD,8C,10H,AH,9H,KC,8D,QH,AD,7H,QD,KS,KH,QS,JD,QC,7C,9S,10S,JH,10C,7S",0,"borderline"],["AH,9H,7C,7S,10H,AD,8D,JD,7D,9D,9C,8S,QS,KS,QH,10D,KD,10C,7H,KC,AS,JS,AC,10S,8C,JH,QC,QD,KH,JC,9S,8H",1,"oppStrong"],["8S,QH,AS,9C,JH,AH,AD,10H,9S,10S,8C,7D,8H,QS,JD,7S,10C,KH,9D,QD,9H,QC,KS,JS,JC,8D,AC,7H,KD,10D,KC,7C",2,"strong"],["JC,QC,KC,JH,9C,9S,QS,9H,QH,KH,8S,10D,7C,8C,AS,10C,7H,10S,AH,7S,9D,AD,QD,7D,JD,AC,8H,KS,JS,10H,KD,8D",3,"strong"]];
+const TRAIN_N=DEALS.length, MIN_TRAINED=6;
+let ME=0;const pos=s=>(s-ME+4)%4,MYT=()=>team(ME);
+let undoArmed=null,ignoreHand=false,curId=null,eigenModel=null,partnerEigen=false,handBuf=[],training=null,mainGame=null,agreeCache=null,resetArmed=false;
+try{partnerEigen=localStorage.getItem('29.partner')==='eigen';}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// storage: the page's database (saved with your account), or this browser if that's unavailable
+const Store={recs:[],ready:false,db:null,where:'loading…',
+  async init(){
+    try{
+      if(window.claude&&window.claude.use){
+        const db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);
+        if(db){const snap=await db.collection('eigen').get();this.recs=snap.docs.map(d=>d.data());this.db=db;this.where='with your account';this.ready=true;return;}
+      }
+    }catch(e){console.warn('db unavailable',e);}
+    try{this.recs=JSON.parse(localStorage.getItem('29.eigen')||'[]');}catch(e){this.recs=[];}
+    this.where='in this browser only';this.ready=true;
+  },
+  chain:Promise.resolve(),lastSave:null,lastErr:null,
+  // insert or replace one hand's record; writes go one at a time
+  put(rec){
+    const i=this.recs.findIndex(r=>r.id===rec.id);if(i>=0)this.recs[i]=rec;else this.recs.push(rec);
+    this.chain=this.chain.then(async()=>{
+      if(this.db){try{await this.db.doc('eigen/'+rec.id).set(rec);this.lastSave=Date.now();this.lastErr=null;return;}catch(e){console.warn(e);this.lastErr=String(e&&e.message||e);this.db=null;this.where='in this browser only';}}
+      try{localStorage.setItem('29.eigen',JSON.stringify(this.recs));this.lastSave=Date.now();}catch(e){}
+    });
+    return this.chain;
+  },
+  async clear(){
+    if(this.db){for(const r of this.recs){try{await this.db.doc('eigen/'+r.id).delete();}catch(e){}}}
+    this.recs=[];try{localStorage.removeItem('29.eigen');}catch(e){}
+  }
+};
+const allDecisions=()=>Store.recs.flatMap(r=>{try{return JSON.parse(r.data);}catch(e){return [];}});
+const trainedSet=()=>new Set(Store.recs.filter(r=>r.done&&r.training!==null&&r.training!==undefined).map(r=>r.training));
+function retrain(){const d=allDecisions();eigenModel=d.length?Eigen.train(d):null;agreeCache=null;}
+const eigenOn=()=>partnerEigen&&!training&&trainedSet().size>=MIN_TRAINED&&MP.role!=='guest'&&!(MP.role==='host'&&MP.friendSeat===2);
+function seatLabel(s){
+  if(s===ME)return 'You';
+  if(MP.role==='guest'&&s===0)return MP.hostName||'Host';
+  if(MP.role==='host'&&s===MP.friendSeat)return MP.peerName||'Friend';
+  if(s===2&&((MP.role!=='guest'&&eigenOn())||(MP.role==='guest'&&MP.eigen)))return 'Eigen';
+  return ['You','East','North','West'][pos(s)];
+}
+function applyNames(){
+  for(let s=0;s<4;s++)NAMES[s]=seatLabel(s);
+  for(const tm of [0,1]){const a=[tm,tm+2].sort((x,y)=>(y===ME)-(x===ME));TEAM_NAMES[tm]=NAMES[a[0]]+' & '+NAMES[a[1]];}
+  $('t0').textContent=TEAM_NAMES[MYT()];$('t1').textContent=TEAM_NAMES[1-MYT()];
+}
+// saved after every decision, so a reload mid-hand loses nothing; marked done when the hand ends
+function handResult(){
+  const r=g.result;if(!r||(g.phase!=='handOver'&&g.phase!=='matchOver'))return null;
+  return {bidder:g.bidder,bid:g.bid,target:g.target,mult:g.mult,single:g.single,trumpMode:g.trumpMode,trump:g.shownTrump?g.shownTrump.s:g.trump,
+    made:r.made===undefined?null:r.made,won:r.won===undefined?null:r.won,points:g.points.slice(),delta:r.delta,team:r.team,sweep:r.sweep===undefined?null:r.sweep,
+    score:g.score.slice(),tricks:(g.trickHistory||[]).map(tr=>({w:tr.winner,c:tr.cards.map(c=>c.seat+':'+c.card.id+(c.asTrump?'*':''))}))};
+}
+function saveCurrent(done){
+  if(!handBuf.length)return;
+  if(!curId)curId='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec={id:curId,ts:Date.now(),training:training?training.idx:null,done:!!done,data:JSON.stringify(handBuf)};
+  if(done){const res=handResult();if(res)rec.result=JSON.stringify(res);}
+  Store.put(rec);
+}
+function flushHand(){
+  if(!handBuf.length)return;
+  saveCurrent(true);handBuf=[];curId=null;setTimeout(retrain,50);
+}
+const DECISION_PHASES=['shuffle','cut','redeal','bid','trump','double','redouble','single','play'];
+let thoughts=[null,null,null,null],thoughtHand=-1,showThoughts=DEV_THOUGHTS,showLast=false,lastShownKey=null;
+try{if(DEV_THOUGHTS&&localStorage.getItem('29.thoughts')==='off')showThoughts=false;}catch(e){}
+let timer=null,bidValue=16,lastBidSeen=-1,overlayKind=null,animating=false,shufValue=2,cutValue=16;
+const SH=6,OFF=16;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function buildDeckView(){
+  const dv=$('deckView');
+  let h='<div class="lab" style="top:0">Top</div><div class="lab" style="top:'+(OFF+32*SH+2)+'px">Bottom</div><div class="cutline" id="cutline" hidden></div><div id="opc"></div>';
+  for(const s of TwentyNine.SUITS)for(const r of TwentyNine.RANKS)h+=`<div class="sl" id="sl-${r+s}"></div>`;
+  dv.innerHTML=h;
+  dv.addEventListener('click',e=>{
+    if(!(g.phase==='cut'&&g.turn===ME&&!animating))return;
+    const y=e.clientY-dv.getBoundingClientRect().top;
+    setCut(Math.round((y-OFF)/SH));
+  });
+}
+function drawDeck(ids){ids.forEach((id,i)=>{$('sl-'+id).style.top=(OFF+i*SH)+'px';});}
+function setCut(v){
+  cutValue=Math.max(1,Math.min(31,v));
+  const cl=$('cutline');cl.hidden=false;cl.style.top=(OFF+cutValue*SH-2)+'px';
+  const r=$('cutR');if(r)r.value=cutValue;
+  const l=$('cutLab');if(l)l.textContent=`Lift the top ${cutValue} card${cutValue>1?'s':''} and put them under`;
+}
+async function animShuffle(arr,ops,fast){
+  const f=ms=>ms*(fast?0.6:1);
+  for(let k=0;k<ops.length;k++){
+    const op=ops[k];
+    $('opc').textContent=`Shuffle ${Math.floor(k/2)+1} of ${ops.length/2} · pass ${k%2+1}/2 · to ${op.toTop?'top':'bottom'}`;
+    const pk=arr.slice(op.start,op.start+op.len);
+    pk.forEach(id=>$('sl-'+id).classList.add('pk'));await wait(f(320));
+    pk.forEach(id=>$('sl-'+id).style.transform='translateX(56px)');await wait(f(330));
+    const rest=arr.slice(0,op.start).concat(arr.slice(op.start+op.len));
+    arr=op.toTop?pk.concat(rest):rest.concat(pk);drawDeck(arr);await wait(f(460));
+    pk.forEach(id=>{const e=$('sl-'+id);e.style.transform='';e.classList.remove('pk');});await wait(f(330));
+  }
+  $('opc').textContent='';
+}
+async function animCut(arr,at,fast){
+  const f=ms=>ms*(fast?0.7:1);
+  $('cutline').hidden=true;
+  if(!at){$('opc').textContent='No cut · Dealing…';await wait(f(800));$('opc').textContent='';return;}
+  $('opc').textContent=`Cut at ${at}`;
+  const top=arr.slice(0,at);
+  top.forEach(id=>$('sl-'+id).classList.add('pk'));await wait(f(350));
+  top.forEach(id=>$('sl-'+id).style.transform='translateX(56px)');await wait(f(330));
+  drawDeck(arr.slice(at).concat(top));await wait(f(480));
+  top.forEach(id=>{const e=$('sl-'+id);e.style.transform='';e.classList.remove('pk');});await wait(f(450));
+  $('opc').textContent='Dealing…';await wait(f(400));$('opc').textContent='';
+}
+// run an action; shuffles and cuts play an animation before the game moves on
+function perform(seat,a){
+  const ph=g.phase,before=(ph==='shuffle'||ph==='cut')?g.deck.map(c=>c.id):null;
+  g.act(seat,a);
+  if(MP.role==='host')mpBroadcast(seat,a);
+  if(before){
+    animating=true;render();
+    (ph==='shuffle'?animShuffle(before,g.shuffleOps,seat!==ME):animCut(before,a.value,seat!==ME))
+      .then(()=>{animating=false;loop();});
+    return true;
+  }
+  return false;
+}
+const $=id=>document.getElementById(id);
+const isRed=s=>s==='H'||s==='D';
+const suitSpan=s=>`<span class="${isRed(s)?'redsuit':''}">${SYM[s]}</span>`;
+const fmt=n=>(n>0?'+':'')+n;
+function cardHTML(c,cls='',extra=''){return `<div class="card ${isRed(c.s)?'red':''} ${cls}" data-id="${c.id}"><span class="cr">${c.r}<br>${SYM[c.s]}</span><span class="cs">${SYM[c.s]}</span>${extra}</div>`;}
+const backHTML=(cls='')=>`<div class="card back ${cls}"></div>`;
+function myTrump(){return g.single===null&&(g.revealed||g.bidder===ME)?g.trump:null;}
+function sortHand(h){
+  const order=['S','H','C','D'],t=myTrump();
+  if(t){order.splice(order.indexOf(t),1);order.unshift(t);}
+  return h.slice().sort((a,b)=>order.indexOf(a.s)-order.indexOf(b.s)||POWER[b.r]-POWER[a.r]);
+}
+const AI_DELAY={shuffle:900,cut:900,bid:650,trump:800,redeal:700,single:250,double:500,redouble:500,play:700};
+
+function render(){
+  $('s0').textContent=fmt(g.score[MYT()]);$('s1').textContent=fmt(g.score[1-MYT()]);
+  // info strip
+  let info='';
+  if(g.phase==='shuffle'||g.phase==='cut'||animating){info=`<span>Hand ${g.handNo}</span><span>Dealer: <b>${NAMES[g.dealer]}</b></span><span>Cut: <b>${NAMES[g.cutter]}</b></span>`;}
+  else if(g.single!==null){info=`<span>Single hand: <b>${NAMES[g.single]}</b></span><span>No trump</span><span>Tricks ${g.tricksPlayed}/8</span>`;}
+  else if(g.bidder===null){info=g.bidHolder===null?`<span>Bidding · no bid yet</span><span>Hand ${g.handNo}</span>`
+    :`<span>Bid <b>${g.bid}</b></span><span>Holder: <b>${NAMES[g.bidHolder]}</b>${g.challenger!==null?' vs <b>'+NAMES[g.challenger]+'</b>':''}</span><span>Hand ${g.handNo}</span>`;}
+  else{
+    const bt=team(g.bidder),usBid=bt===MYT();
+    let tr=g.trumpMode==='seventh'&&!g.trumpCard&&!g.revealed?(g.bidder===ME&&g.peekCard?`<span class="t">${suitSpan(g.peekCard.s)}</span> <small>(7th card)</small>`:'<span class="t">?</span> <small>7th card</small>'):g.revealed?`<span class="t">${suitSpan(g.trump)}</span> <small>${g.shownTrump?g.shownTrump.r+SYM[g.shownTrump.s]+' (7th)':''}</small>`:(g.bidder===ME&&g.trump?`<span class="t">${suitSpan(g.trump)}</span> <small>(hidden)</small>`:'<span class="t">?</span> <small>hidden</small>');
+    const need=g.target!==g.bid?`${g.target} <small>(was ${g.bid})</small>`:g.target;
+    info=`<span>${NAMES[g.bidder]} bid <b>${need}</b>${g.mult>1?' ×'+g.mult:''}</span><span>Trump ${tr}</span><span>${usBid?'Us':'Them'} ${g.points[bt]} · ${usBid?'Them':'Us'} ${g.points[1-bt]}</span>`;
+  }
+  $('info').innerHTML=info;
+  // opponent / partner seats
+  for(const s of [0,1,2,3].filter(x=>x!==ME)){
+    const el=$('seat'+pos(s));
+    const n=g.hands[s].length+(s===g.bidder&&g.trumpCard?1:0);
+    let chips='';
+    if(g.dealer===s)chips+='<span class="chip">D</span>';
+    if(g.bidder===s)chips+='<span class="chip bid">BID</span>';
+    let bub='';
+    if(g.phase==='bid'&&g.lastBid[s]!==null)bub=`<div class="bubble ${g.lastBid[s]==='Pass'?'pass':''}">${g.lastBid[s]}</div>`;
+    let aside=(s===g.bidder&&g.trumpCard)?' + '+backHTML():'';
+    if(s===g.bidder&&g.revealed&&g.shownTrump&&g.hands[s].some(c=>c.id===g.shownTrump.id))aside=' + '+cardHTML(g.shownTrump,'shownmini');
+    if(!animating&&g.turn===s&&g.phase==='shuffle')bub='<div class="bubble">Shuffling…</div>';
+    if(!animating&&g.turn===s&&g.phase==='cut')bub='<div class="bubble">Cutting…</div>';
+    const mini=(n&&!animating)?`<div class="mini">${backHTML()} ×${g.hands[s].length}${aside}</div>`:'';
+    const th=DEV_THOUGHTS&&showThoughts&&MP.role!=='guest'&&thoughts[s]&&!animating?`<div class="thought">${esc(thoughts[s])}</div>`:'';
+    el.innerHTML=pos(s)===2?`<div class="name">${NAMES[s]}${chips}</div>${mini}${bub}${th}`:`${th}<div class="name">${NAMES[s]}${chips}</div>${mini}${bub}`;
+    el.className='seat'+(g.turn===s&&!g.trickDone&&g.phase!=='handOver'?' turn':'')+(g.single!==null&&!g.active(s)?' out':'');
+  }
+  // trick
+  const tr=g.trickDone?g.trickDone.cards:g.trick;
+  $('trick').innerHTML=tr.map((t,i)=>cardHTML(t.card,`p${pos(t.seat)} ${g.trickDone&&g.trickDone.winner===t.seat?'win':''} ${!g.trickDone&&i===tr.length-1?'new':''}`)).join('')
+    +(g.phase==='bid'&&g.lastBid[ME]!==null?`<div class="bubble ${g.lastBid[ME]==='Pass'?'pass':''}" style="position:absolute;left:50%;bottom:0;transform:translateX(-50%)">You: ${g.lastBid[ME]}</div>`:'');
+  const dv=$('deckView'),showDeck=animating||g.phase==='shuffle'||g.phase==='cut';
+  dv.classList.toggle('on',showDeck);
+  if(showDeck&&!animating)drawDeck(g.deck.map(c=>c.id));
+  if(!(g.phase==='cut'&&g.turn===ME&&!animating))$('cutline').hidden=true;
+  if(g.phase==='shuffle'&&!animating)thoughts=[null,null,null,null]; // fresh deal (new hand or redeal)
+  renderChooser();renderTrumpSpot();renderLast();
+  const ab=$('aiBtn');ab.hidden=!DEV_THOUGHTS||MP.role==='guest';ab.classList.toggle('on',showThoughts);
+  $('eigenBtn').classList.toggle('on',eigenOn()||!!training);
+  $('eigenBtn').hidden=MP.role==='guest'||FRIEND_BUILD;$('mpBtn').classList.toggle('on',!!MP.role);
+  $('mpBtn').hidden=FRIEND_BUILD;$('shareBtn').hidden=!FRIEND_BUILD;
+  const tb=$('trainBadge');tb.hidden=!training;if(training)tb.textContent=`Training ${training.idx+1}/${TRAIN_N}`;
+  $('noteRow').hidden=!(MP.role!=='guest'&&g.turn===ME&&!g.trickDone&&!animating&&['redeal','bid','trump','double','redouble','single','play'].includes(g.phase)&&!isAutoLast());
+  $('msg').textContent=g.msg||'';
+  renderControls();
+  renderHand();
+}
+
+// only the most recent finished trick of the current hand
+function renderLast(){
+  const lt=g.lastTrick,can=g.phase==='play'&&lt&&!g.trickDone&&!animating;
+  $('lastBtn').hidden=!can;
+  $('allBtn').hidden=!(DEV_THOUGHTS&&g.trickHistory.length&&g.phase==='play'&&!animating);
+  const key=lt?g.handNo+':'+g.tricksPlayed:null;
+  if(key!==lastShownKey){showLast=false;lastShownKey=key;}
+  const lv=$('lastView');lv.hidden=!(can&&showLast);
+  $('lastBtn').textContent=showLast&&can?'Hide':'Last trick';
+  if(lv.hidden)return;
+  const area={0:'s',1:'e',2:'n',3:'w'};
+  lv.innerHTML=lt.cards.map(t=>`<div style="grid-area:${area[pos(t.seat)]}">${cardHTML(t.card,t.seat===lt.winner?'win':'')}<div>${NAMES[t.seat]}</div></div>`).join('')+`<div class="ttl">+${lt.pts}</div>`;
+}
+$('lastBtn').onclick=()=>{showLast=!showLast;render();};
+// developer mode only: every trick of the current hand
+function tricksHTML(){
+  if(!g.trickHistory.length)return '<p>No tricks played yet this hand.</p>';
+  return g.trickHistory.map(tr=>`<div class="th"><div class="n">${tr.n}</div>${tr.cards.map(t=>`<div class="c">${cardHTML(t.card,t.seat===tr.winner?'win':'')}${NAMES[t.seat]}${t.asTrump?' ⓣ':''}</div>`).join('')}<div class="p">${NAMES[tr.winner]}<br>+${tr.pts}</div></div>`).join('')
+    +'<p style="font-size:12px;color:#556">Gold outline = winner · ⓣ = counted as trump</p>';
+}
+$('allBtn').onclick=()=>openSheet(`<h2>All tricks this hand</h2><p style="font-size:12px;color:#8a5a00">Developer mode</p>${tricksHTML()}<div class="row"><button class="btn" data-k="close">Close</button></div>`,'all');
+$('aiBtn').onclick=()=>{showThoughts=!showThoughts;try{localStorage.setItem('29.thoughts',showThoughts?'on':'off');}catch(e){}render();};
+function renderChooser(){
+  const ch=$('chooser'),on=g.phase==='trump'&&g.turn===ME&&!animating;
+  ch.classList.toggle('on',on);
+  if(!on){ch.innerHTML='';return;}
+  ch.innerHTML=`<div class="lbl">Choose trump from the trump deck (placed face down)</div>
+  <div class="row">${TwentyNine.SUITS.map(s=>`<div class="ind ${isRed(s)?'red':''}" data-act='${JSON.stringify({type:'trump',suit:s})}'>${SYM[s]}</div>`).join('')}</div>
+  <div class="lbl">…or take a 7th card: pick one of your next 4 cards, unseen</div>
+  <div class="row">${[0,1,2,3].map(i=>`<div class="card back" data-act='${JSON.stringify({type:'seventh',value:i})}'><small>#${5+i}</small></div>`).join('')}</div>`;
+}
+// the bidder's trump deck: suit indicator face down (face up once revealed); a 7th card peeks out from underneath
+function renderTrumpSpot(){
+  const ts=$('trumpSpot');
+  const on=g.bidder!==null&&g.single===null&&g.trumpMode&&['double','redouble','single','play'].includes(g.phase)&&!animating;
+  ts.classList.toggle('on',on);
+  if(!on){ts.innerHTML='';return;}
+  const mine=g.bidder===ME,suit=g.trump||(mine&&g.peekCard?g.peekCard.s:null);
+  let peek='';
+  if(g.trumpMode==='seventh'&&!g.revealed){
+    const c=g.trumpCard||(mine?g.peekCard:null);
+    peek=c&&mine?cardHTML(c,'peek'):backHTML('peek');
+  }
+  const top=g.revealed?`<div class="ind stk ${isRed(g.trump)?'red':''}">${SYM[g.trump]}</div>`:backHTML('stk');
+  const note=g.revealed?'revealed':mine&&suit?`only you see: ${SYM[suit]}`:'face down';
+  ts.innerHTML=`<div>${g.bidder===ME?'Your':NAMES[g.bidder]+'’s'} trump</div><div class="tdeck">${peek}${backHTML('stk" style="left:3px;top:3px')}${top}</div><div style="opacity:.8">${note}</div>`;
+}
+function renderHand(){
+  if(animating||g.phase==='shuffle'||g.phase==='cut'){$('hand').innerHTML='';return;}
+  const L=g.turn===ME?g.legal(ME):[];
+  const playable=new Set(L.filter(a=>a.type==='play'||a.type==='trump').map(a=>a.id));
+  const active=g.turn===ME&&!g.trickDone&&g.phase==='play';
+  const shownId=g.bidder===ME&&g.revealed&&g.shownTrump?g.shownTrump.id:null;
+  let h=sortHand(g.hands[ME]).map(c=>cardHTML(c,(active?(playable.has(c.id)?'playable':'dim'):'')+(c.id===shownId?' showntag':''),c.id===shownId?'<div class="tag">SHOWN</div>':'')).join('');
+  if(g.single!==null&&!g.active(ME))h=`<div class="hint" style="align-self:center">Your partner is playing single hand — you sit this one out.</div>`;
+  $('hand').innerHTML=h;
+}
+
+function btn(label,act,cls=''){return `<button class="btn ${cls}" data-act='${JSON.stringify(act)}'>${label}</button>`;}
+function renderControls(){
+  const c=$('controls');
+  if(animating){c.innerHTML='';return;}
+  if(MP.role==='guest'&&mpPending()){c.innerHTML='<div class="hint">Sending your move…</div>';return;}
+  if(g.turn!==ME||g.trickDone){c.innerHTML=g.phase==='play'||g.trickDone?'':`<div class="hint">${g.turn!=null?NAMES[g.turn]+' is thinking…':''}</div>`;return;}
+  const bt=g.bidder!==null?team(g.bidder):null;
+  switch(g.phase){
+    case 'shuffle':
+      c.innerHTML=`<div class="hint">You deal. Each shuffle pulls a packet from the middle of the deck and puts it on the top or the bottom at random, twice.</div><div class="stepper"><button class="btn" id="sminus">−</button><span>${shufValue}</span><button class="btn" id="splus">+</button></div>${btn('Shuffle ×'+shufValue,{type:'shuffle',value:shufValue},'primary')}`;
+      $('sminus').onclick=()=>{shufValue=Math.max(1,shufValue-1);render();};
+      $('splus').onclick=()=>{shufValue=Math.min(8,shufValue+1);render();};
+      break;
+    case 'cut':
+      c.innerHTML=`<div class="hint" id="cutLab"></div><input type="range" id="cutR" min="1" max="31" value="${cutValue}" aria-label="Cut position"><button class="btn primary" id="cutBtn">Cut</button>${btn('No cut',{type:'cut',value:0})}`;
+      $('cutR').oninput=e=>setCut(+e.target.value);
+      $('cutBtn').onclick=()=>human({type:'cut',value:cutValue});
+      setCut(cutValue);
+      break;
+    case 'redeal':c.innerHTML=`<div class="hint">Your first 4 cards have no points.</div>${btn('Redeal',{type:'redeal'},'primary')}${btn('Keep',{type:'keep'})}`;break;
+    case 'bid':{
+      const vals=g.legal(ME).filter(a=>a.type==='bid').map(a=>a.value);
+      const canStay=g.bidHolder===ME&&vals[0]===g.bid;
+      const rmin=canStay?g.bid+1:vals[0];
+      const key=g.bid+'|'+g.bidHolder+'|'+g.challenger;
+      if(lastBidSeen!==key||bidValue<rmin){bidValue=rmin;lastBidSeen=key;}
+      let hint;
+      if(g.bidHolder===null)hint='Open the bidding (16 or more), or pass.';
+      else if(canStay)hint=`${NAMES[g.challenger]} bid ${g.bid}. You hold priority: stay on ${g.bid}, go higher, or pass.`;
+      else hint=`${NAMES[g.bidHolder]} holds ${g.bid}. You must bid higher to stay in, or pass.`;
+      let h=`<div class="hint">${hint}</div>`;
+      if(canStay)h+=btn('Stay on '+g.bid,{type:'bid',value:g.bid},'primary');
+      if(rmin<=MAX_BID)h+=`<div class="stepper"><button class="btn" id="minus">−</button><span>${bidValue}</span><button class="btn" id="plus">+</button></div>${btn('Bid '+bidValue,{type:'bid',value:bidValue},canStay?'':'primary')}`;
+      h+=btn('Pass',{type:'pass'});
+      c.innerHTML=h;
+      if(rmin<=MAX_BID){
+        $('minus').onclick=()=>{bidValue=Math.max(rmin,bidValue-1);render();};
+        $('plus').onclick=()=>{bidValue=Math.min(MAX_BID,bidValue+1);render();};
+      }
+      break;}
+    case 'trump':c.innerHTML=`<div class="hint">Your 4 cards are below. Pick a trump suit, or a face-down 7th card.</div>`;break;
+    case 'single':c.innerHTML=`<div class="hint">Single hand? You play alone, no trump, and must win all 8 tricks (±3).</div>${btn('Single hand',{type:'single'},'warn')}${btn('Continue',{type:'noSingle'},'primary')}`;break;
+    case 'double':c.innerHTML=`<div class="hint">${NAMES[g.bidder]} bid ${g.bid}${g.trumpMode==='seventh'?' on the 7th card':''}. Double now, with 4 cards each? This is the only chance.</div>${btn('Double',{type:'double'},'warn')}${btn('No',{type:'noDouble'},'primary')}`;break;
+    case 'redouble':c.innerHTML=`<div class="hint">${g.bidder===ME&&g.peekCard?'Your 7th card (marked 7TH) will be trump. ':''}Redouble?</div>${btn('Redouble',{type:'redouble'},'warn')}${btn('No',{type:'noRedouble'},'primary')}`;break;
+    case 'play':{
+      const L=g.legal(ME);let h='';
+      if(L.some(a=>a.type==='askTrump')){
+        const only=!L.some(a=>a.type==='play');
+        h+=btn(g.bidder===ME?'Reveal trump':'Ask for trump',{type:'askTrump'},'primary');
+        if(!only)h+=`<div class="hint">You can't follow suit. Ask for trump, or tap any card to discard without asking.</div>`;
+      }else if(g.mustTrump===ME)h=`<div class="hint">You asked for trump — you must play a trump.</div>`;
+      else if(isAutoLast())h=`<div class="hint">Playing your last card…</div>`;
+      else h=`<div class="hint">Your turn — tap a highlighted card.</div>`;
+      c.innerHTML=h;break;}
+  }
+}
+
+// quality of life: your last card plays itself when it is the only move
+function isAutoLast(){
+  if(g.phase!=='play'||g.turn!==ME||g.trickDone||animating)return false;
+  return g.hands[ME].length<=1&&g.legal(ME).length===1;
+}
+function human(a){
+  if(g.turn!==ME||g.trickDone||animating)return;
+  if(MP.role==='guest'){mpSend(a);return;}
+  if(MP.role!=='guest'&&DECISION_PHASES.includes(g.phase)&&!ignoreHand){
+    try{const n=$('note').value,d=Eigen.record(g.viewFor(ME),g.legal(ME),a,n);if(d){d.t=Date.now();if(training)d.cat=DEALS[training.idx][2];handBuf.push(d);saveCurrent(false);}$('note').value='';$('note').blur();}catch(e){console.warn(e);}
+  }
+  try{if(perform(ME,a))return;}catch(e){console.warn(e);return;}
+  loop();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(b&&!b.closest('#overlay')){human(JSON.parse(b.dataset.act));return;}
+  const card=e.target.closest('#hand .card');
+  if(card&&!card.classList.contains('aside')&&g.turn===ME){
+    const id=card.dataset.id;
+    if(g.phase==='play')human({type:'play',id});
+  }
+});
+
+function loop(){
+  clearTimeout(timer);if(animating)return;render();
+  if(MP.role==='guest'){
+    if(!MP.synced)return;
+    if(g.trickDone){timer=setTimeout(()=>{g.collect();loop();},MP.queue.length?500:1300);return;}
+    if(MP.queue.length){
+      const m=MP.queue.shift();
+      try{
+        if(m.s===-1){closeSheet();if(m.a.type==='newMatch')g.newMatch();else g.nextHand();}
+        else{if(m.a.why)thoughts[m.s]=m.a.why;if(perform(m.s,m.a))return;}
+      }catch(e){console.warn('resync',e);mpHello();return;}
+      timer=setTimeout(loop,60);return;
+    }
+    if(g.phase==='handOver'||g.phase==='matchOver'){showSummary();return;}
+    if(isAutoLast()&&!mpPending()){timer=setTimeout(()=>{const L=g.legal(ME);if(isAutoLast())human(L[0]);},750);}
+    return;
+  }
+  if(g.trickDone){timer=setTimeout(()=>{g.collect();loop();},1300);return;}
+  if(g.phase==='handOver'||g.phase==='matchOver'){flushHand();ignoreHand=false;showSummary();return;}
+  if(g.phase==='shuffle')ignoreHand=false;
+  if(g.phase==='shuffle'&&handBuf.length){flushHand();if(training){nextTraining();return;}}
+  if(isAutoLast()){timer=setTimeout(()=>{const L=g.legal(ME);if(isAutoLast())human(L[0]);},750);return;}
+  if(MP.role==='host'&&g.turn===MP.friendSeat)return;   // waiting for the friend's move
+  if(g.turn!==ME&&g.turn!=null){
+    timer=setTimeout(()=>{try{const s=g.turn,a=(s===2&&eigenOn()&&eigenModel)?Eigen.act(g,2,eigenModel):aiAct(g,s);if(a&&a.why)thoughts[s]=a.why;if(perform(s,a))return;}catch(e){console.error(e);}loop();},AI_DELAY[g.phase]||600);
+  }
+}
+
+// ---------- overlays ----------
+function openSheet(html,kind){const o=$('overlay');o.innerHTML=`<div class="sheet">${html}</div>`;o.hidden=false;overlayKind=kind;}
+function closeSheet(){$('overlay').hidden=true;overlayKind=null;}
+$('overlay').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(e.target.id==='overlay'&&overlayKind!=='summary'){closeSheet();return;}
+  if(!b)return;
+  const k=b.dataset.k;
+  if(k==='close')closeSheet();
+  if(k==='next'){closeSheet();g.nextHand();if(MP.role==='host')mpBroadcast(-1,{type:'nextHand'});loop();}
+  if(k==='newmatch'){closeSheet();g.newMatch();if(MP.role==='host')mpBroadcast(-1,{type:'newMatch'});loop();}
+  if(k==='nexttrain'){closeSheet();nextTraining();}
+  if(k==='stoptrain'||k==='exittrain'){closeSheet();stopTraining();}
+  if(k==='starttrain'){closeSheet();startTraining();}
+  if(k==='partner'){partnerEigen=!partnerEigen;try{localStorage.setItem('29.partner',partnerEigen?'eigen':'north');}catch(e){}applyNames();openEigen();render();}
+  if(k==='reset'){if(!resetArmed){resetArmed=true;openEigen();}else{resetArmed=false;Store.clear().then(()=>{retrain();applyNames();openEigen();render();});}}
+  if(k==='undodec'){if(undoArmed!=='dec'){undoArmed='dec';}else{undoArmed=null;undoDecision();}openEigen();}
+  if(k==='undohand'){if(undoArmed!=='hand'){undoArmed='hand';}else{undoArmed=null;undoHand();}openEigen();}
+  if(k==='host1'||k==='host2'||k==='host3')mpHost(+k.slice(4));
+  if(k==='join'){const c=($('joinCode').value||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))mpJoin(c);}
+  if(k==='mpend')mpLeave(true);
+  if(k==='fbsend')fbSend();
+  if(k==='fbcopy')fbCopy();
+  if(k==='agree'){agreeCache='…';openEigen();setTimeout(()=>{agreeCache=Eigen.agreement(allDecisions())||'few';openEigen();},30);}
+});
+function showSummary(){
+  const r=g.result;let h='';
+  if(r.single){
+    h=`<h2>Single hand</h2><div class="big ${r.won===(r.team===MYT())?'good':'bad'}">${NAMES[r.seat]} ${r.won?'won all 8 tricks!':'lost a trick — failed.'}</div><p>${TEAM_NAMES[r.team]} ${fmt(r.delta)}</p>`;
+  }else{
+    const good=r.made===(r.team===MYT());
+    h=`<h2>Hand ${g.handNo} result</h2>
+    <div class="big ${good?'good':'bad'}">${TEAM_NAMES[r.team]} ${r.made?'made':'missed'} the bid</div>
+    <p>${NAMES[r.bidder]} bid ${r.bid}${r.target!==r.bid?` (target ${r.target} after marriage)`:''}${r.mult>1?`, ${r.mult===2?'doubled':'redoubled'}`:''}.<br>
+    Points: ${TEAM_NAMES[r.team]} <b>${r.points[r.team]}</b> · ${TEAM_NAMES[1-r.team]} <b>${r.points[1-r.team]}</b><br>
+    ${TEAM_NAMES[r.team]}: <b>${fmt(r.delta)}</b>${r.sweep===r.team?' (includes +1 for taking all 28 points)':''}
+    ${r.sweep!==null&&r.sweep!==r.team?`<br>${TEAM_NAMES[r.sweep]} took all 28 points: <b>+1</b>`:''}</p>`;
+  }
+  if(DEV_THOUGHTS)h+=`<details><summary style="cursor:pointer;font-weight:600">All tricks (developer)</summary>${tricksHTML()}</details>`;
+  if(training){
+    const left=TRAIN_N-trainedSet().size;
+    h+=`<p style="color:#1d6a93"><b>Training hand ${training.idx+1} saved.</b> ${left?left+' to go.':'All training hands done!'}</p><div class="row"><button class="btn ghost" data-k="stoptrain">Stop for now</button><button class="btn blue" data-k="nexttrain">${left?'Next training hand':'Finish training'}</button></div>`;
+    openSheet(h,'summary');return;
+  }
+  h+=`<p>Match score — ${esc(TEAM_NAMES[MYT()])} <b>${fmt(g.score[MYT()])}</b> · ${esc(TEAM_NAMES[1-MYT()])} <b>${fmt(g.score[1-MYT()])}</b> <small>(first to +${g.matchTarget}, or −${g.matchTarget} loses)</small></p>`;
+  if(g.phase==='matchOver'){
+    h+=`<div class="big ${g.matchWinner===MYT()?'good':'bad'}">${g.matchWinner===MYT()?esc(TEAM_NAMES[MYT()])+' win the match! 🎉':esc(TEAM_NAMES[1-MYT()])+' win the match.'}</div>${MP.role==='guest'?'':'<div class="row"><button class="btn" data-k="newmatch">New match</button></div>'}`;
+  }else h+=MP.role==='guest'?`<p style="color:#556">Waiting for ${esc(MP.hostName||'the host')} to start the next hand…</p>`:`<div class="row"><button class="btn" data-k="next">Next hand</button></div>`;
+  openSheet(h,'summary');
+}
+// ---------- play with a friend ----------
+// The host's device runs the table: it plays the AI seats, checks the friend's moves and sends every move,
+// in order, to the friend. Both devices start from the same seed, so replaying the moves gives the same game.
+const MP={role:null,code:null,friendSeat:null,seed:null,log:[],queue:[],synced:false,room:null,base:null,me:null,peerId:null,peerName:'',hostName:'',hostId:null,eigen:false,pend:null,beat:null,status:'',guestPeer:null,hostPeer:null,parts:null};
+const strip=a=>{const o={type:a.type};for(const k of ['id','value','suit'])if(a[k]!==undefined)o[k]=a[k];return o;};
+const sameA=(x,y)=>x.type===y.type&&x.id===y.id&&x.value===y.value&&x.suit===y.suit;
+const mpPending=()=>MP.pend&&MP.pend.at===MP.log.length;
+// moves travel as short strings ("2|p|9H"): a room message holds at most 4 KB
+const T2C={play:'p',askTrump:'a',bid:'b',pass:'P',trump:'t',seventh:'7',shuffle:'s',cut:'c',redeal:'r',keep:'k',single:'S',noSingle:'n',double:'d',noDouble:'D',redouble:'R',noRedouble:'x',nextHand:'N',newMatch:'M'};
+const C2T=Object.fromEntries(Object.entries(T2C).map(([k,v])=>[v,k]));
+function enc(m){const a=m.a,x=a.id!==undefined?a.id:a.value!==undefined?a.value:a.suit!==undefined?a.suit:'';return m.s+'|'+T2C[a.type]+'|'+x;}
+function dec(str){const [s,c,x]=String(str).split('|'),type=C2T[c];if(!type)throw new Error('bad move');const a={type};
+  if(type==='play')a.id=x;else if(type==='trump')a.suit=x;else if(['bid','seventh','shuffle','cut'].includes(type))a.value=+x;return {s:+s,a};}
+function applyRaw(m){if(g.trickDone)g.collect();if(m.s===-1){m.a.type==='newMatch'?g.newMatch():g.nextHand();}else g.act(m.s,m.a);}
+async function mpBase(){
+  if(MP.base)return MP.base;
+  if(!(window.claude&&window.claude.use))return null;
+  MP.base=await Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),15000))]);
+  try{const u=await window.claude.use('user');if(u){MP.user=u;MP.me=await u.id();}}catch(e){}
+  return MP.base;
+}
+async function mpName(id){try{if(!MP.user||!id)return '';const p=await MP.user.profiles([id]);return (p[id]&&p[id].name||'').split(' ')[0];}catch(e){return '';}}
+function mpEmit(topic,data){try{MP.room.emit(topic,data).catch(()=>{});}catch(e){}}
+function mpBroadcast(seat,a){
+  if(!MP.room)return;
+  const m={s:seat,a:strip(a)};MP.log.push(m);
+  const d={i:MP.log.length-1,m:enc(m)};   // AI reasoning stays on the host: it would reveal the AI's cards
+  mpEmit('move',d);
+}
+async function mpHost(seat){
+  const base=await mpBase();
+  if(!base){openMP("Couldn't connect. Live play works only in the published game, while you're signed in.");return;}
+  MP.code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+  try{MP.room=await base.join('t29-'+MP.code.toLowerCase());}catch(e){openMP("Couldn't open a table: "+esc(e&&e.message||e));return;}
+  if(training)stopTraining();
+  if(!mainGame)mainGame=g;
+  Object.assign(MP,{role:'host',friendSeat:seat,seed:(Math.random()*2147483647)|0,log:[],peerId:null,peerName:'',guestPeer:null,status:'Waiting for your friend to join…'});
+  MP.eigen=eigenOn();
+  g=new Game({seed:MP.seed});window.__game=g;ME=0;thoughts=[null,null,null,null];handBuf=[];curId=null;
+  MP.room.on('hello',async msg=>{
+    if(msg.sameTab)return;
+    if(MP.guestPeer&&msg.peer!==MP.guestPeer&&MP.room.peers().some(p=>p.peer===MP.guestPeer))return;  // the seat is taken
+    MP.guestPeer=msg.peer;
+    if(msg.by&&msg.by!==MP.peerId){MP.peerId=msg.by;MP.peerName=await mpName(msg.by);applyNames();}
+    MP.status=(MP.peerName||'Your friend')+' is connected.';mpSync();render();if(overlayKind==='mp')openMP();
+  });
+  MP.room.on('act',msg=>{if(!msg.sameTab&&msg.peer===MP.guestPeer)mpOnAct(msg.data);});
+  MP.beat=setInterval(()=>mpEmit('beat',{n:MP.log.length}),2000);
+  applyNames();openMP();loop();
+}
+function mpSync(){
+  const all=MP.log.map(enc),size=250,of=Math.max(1,Math.ceil(all.length/size));
+  for(let k=0;k<of;k++)mpEmit('sync',{code:MP.code,seed:MP.seed,seat:MP.friendSeat,eigen:MP.eigen,n:all.length,k,of,m:all.slice(k*size,(k+1)*size)});
+}
+function mpOnAct(d){
+  if(!d||!d.a||MP.role!=='host')return;
+  if(d.at!==MP.log.length){mpSync();return;}
+  if(g.trickDone){clearTimeout(timer);g.collect();}
+  if(g.turn!==MP.friendSeat||animating)return;          // the friend's device retries
+  let a;try{a=strip(d.a);}catch(e){return;}
+  if(!g.legal(MP.friendSeat).some(x=>sameA(strip(x),a)))return;
+  try{if(perform(MP.friendSeat,a))return;}catch(e){console.warn(e);return;}
+  loop();
+}
+async function mpJoin(code){
+  const base=await mpBase();
+  if(!base){openMP("Couldn't connect. Live play works only in the published game, while you're signed in.");return;}
+  try{MP.room=await base.join('t29-'+code.toLowerCase());}catch(e){openMP("Couldn't join: "+esc(e&&e.message||e));return;}
+  if(training)stopTraining();
+  if(!mainGame)mainGame=g;
+  Object.assign(MP,{role:'guest',code,synced:false,log:[],queue:[],hostPeer:null,parts:null,status:'Connecting to the table…'});
+  MP.room.on('sync',msg=>{if(!msg.sameTab)mpOnSync(msg);});
+  MP.room.on('move',msg=>{if(!msg.sameTab&&msg.peer===MP.hostPeer)mpOnMove(msg.data);});
+  MP.room.on('beat',msg=>{if(msg.peer===MP.hostPeer&&msg.data&&msg.data.n>MP.log.length)mpHello();});
+  MP.room.on('end',msg=>{if(msg.peer===MP.hostPeer){mpLeave(false);openMP('The host closed the table.');}});
+  mpHello();MP.beat=setInterval(()=>{if(!MP.synced)mpHello();},3000);
+  openMP();
+}
+function mpHello(){mpEmit('hello',{});}
+async function mpOnSync(msg){
+  const d=msg.data;
+  if(!d||d.code!==MP.code||MP.role!=='guest'||!Array.isArray(d.m))return;
+  if(MP.hostPeer&&msg.peer!==MP.hostPeer&&MP.synced)return;
+  const key=d.seed+':'+d.n;
+  if(!MP.parts||MP.parts.key!==key)MP.parts={key,got:{},of:d.of};
+  MP.parts.got[d.k]=d.m;
+  if(Object.keys(MP.parts.got).length<d.of)return;      // wait for every piece
+  const moves=[];for(let k=0;k<d.of;k++)moves.push(...MP.parts.got[k]);MP.parts=null;
+  MP.hostPeer=msg.peer;MP.hostId=msg.by;
+  clearTimeout(timer);animating=false;
+  MP.seed=d.seed;ME=d.seat;MP.friendSeat=d.seat;MP.eigen=!!d.eigen;
+  if(!MP.hostName)MP.hostName=await mpName(msg.by);
+  applyNames();
+  g=new Game({seed:d.seed});window.__game=g;thoughts=[null,null,null,null];
+  const log=[];
+  try{for(const s of moves){const m=dec(s);applyRaw(m);log.push(m);}}
+  catch(e){console.warn('sync failed',e);MP.status='Out of sync — retrying…';MP.synced=false;return;}
+  MP.log=log;MP.queue=[];MP.pend=null;MP.synced=true;
+  MP.status='Connected to '+(MP.hostName||'the host')+"'s table.";
+  if(overlayKind==='mp')closeSheet();
+  loop();
+}
+function mpOnMove(d){
+  if(!MP.synced||!d||typeof d.i!=='number')return;
+  if(d.i<MP.log.length)return;
+  if(d.i>MP.log.length){mpHello();return;}
+  let m;try{m=dec(d.m);}catch(e){return;}
+  MP.log.push({s:m.s,a:strip(m.a)});MP.queue.push(m);MP.pend=null;
+  if(!animating)loop();
+}
+function mpSend(a){
+  if(mpPending())return;
+  MP.pend={a:strip(a),at:MP.log.length};
+  const send=()=>{if(!mpPending()||MP.role!=='guest')return;mpEmit('act',{a:MP.pend.a,at:MP.pend.at});setTimeout(send,2000);};
+  send();render();
+}
+function mpLeave(byMe){
+  if(MP.role==='host'&&byMe)mpEmit('end',{});
+  const r=MP.room;setTimeout(()=>{try{r&&r.leave();}catch(e){}},300);
+  clearInterval(MP.beat);clearTimeout(timer);animating=false;
+  Object.assign(MP,{role:null,code:null,friendSeat:null,room:null,log:[],queue:[],synced:false,pend:null,status:'',guestPeer:null,hostPeer:null,parts:null});
+  ME=0;if(mainGame){g=mainGame;window.__game=g;mainGame=null;}
+  thoughts=[null,null,null,null];closeSheet();applyNames();loop();
+}
+function openMP(note){
+  const seatName={1:'East (opponent)',2:'North (your partner)',3:'West (opponent)'};
+  let h='<h2>Play with a friend</h2>';
+  if(note)h+=`<p class="bad">${note}</p>`;
+  if(!MP.role){
+    h+=`<p>Play live with a friend on their own device. The AI fills the other two seats.</p>
+    <h3>Host a table</h3><p style="font-size:13px">Where should your friend sit?</p>
+    <div class="seats"><button class="btn" data-k="host2">North — partner</button><button class="btn" data-k="host1">East — opponent</button><button class="btn" data-k="host3">West — opponent</button></div>
+    <h3>Join a table</h3><p style="font-size:13px">Enter the 4-letter code your friend sees.</p>
+    <div class="row" style="justify-content:flex-start"><input id="joinCode" class="codein" maxlength="4" autocomplete="off" aria-label="Table code"><button class="btn" data-k="join">Join</button></div>
+    <p style="font-size:12px;color:#556">Your friend needs access to this game: share it with them from the Share menu, with permission to interact (viewing only isn't enough). Your match against the AI is paused while you play together.</p>`;
+  }else if(MP.role==='host'){
+    h+=`<p>Tell your friend to open this game, tap <b>2P</b>, and join with this code:</p><div class="code">${MP.code}</div>
+    <p>They sit at <b>${seatName[MP.friendSeat]}</b>.</p><p><b>${esc(MP.status)}</b></p>
+    <div class="row"><button class="btn ghost" data-k="mpend">End table</button><button class="btn" data-k="close">Back to the table</button></div>`;
+  }else{
+    h+=`<p>Table <b>${MP.code}</b></p><p><b>${esc(MP.status)}</b></p>
+    <div class="row"><button class="btn ghost" data-k="mpend">Leave table</button><button class="btn" data-k="close">Back to the table</button></div>`;
+  }
+  openSheet(h,'mp');
+}
+$('mpBtn').onclick=()=>openMP();
+
+// ---------- friends build: name, feedback and sending recorded games ----------
+let fbRating=0;
+const fbGet=k=>{try{return localStorage.getItem('29.fb.'+k)||'';}catch(e){return '';}};
+const fbSet=(k,v)=>{try{localStorage.setItem('29.fb.'+k,v);}catch(e){}};
+function exportData(){
+  return {app:'29-card-game',build:'friends-1',player:fbGet('name'),exportedAt:new Date().toISOString(),rating:fbRating||null,comments:fbGet('comments'),
+    hands:Store.recs.map(r=>({id:r.id,ts:r.ts,done:!!r.done,result:r.result?JSON.parse(r.result):null,decisions:(()=>{try{return JSON.parse(r.data);}catch(e){return [];}})()}))};
+}
+function openShare(msg){
+  fbRating=+fbGet('rating')||fbRating;
+  const n=Store.recs.filter(r=>r.done).length,d=allDecisions().filter(x=>!x.stat).length;
+  openSheet(`<h2>Send feedback</h2>
+  ${msg?`<p class="good"><b>${msg}</b></p>`:''}
+  <p>Thanks for testing! This sends Aiman your feedback and the moves you've played, so he can see how the game plays. Nothing leaves your phone until you tap Send.</p>
+  <p style="font-size:13px;color:#556">Recorded so far: <b>${n}</b> hand${n===1?'':'s'}, <b>${d}</b> decisions.</p>
+  <label style="font-weight:600">Your name</label><input id="fbName" class="txt" maxlength="40" value="${esc(fbGet('name'))}" autocomplete="off">
+  <p style="font-weight:600;margin:12px 0 0">How well does the game play?</p>
+  <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=fbRating?'on':''}" aria-label="${i} out of 5">★</button>`).join('')}</div>
+  <label style="font-weight:600">Comments (what felt wrong, what you liked)</label><textarea id="fbText" maxlength="3000">${esc(fbGet('comments'))}</textarea>
+  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-k="fbcopy">Copy as text</button><button class="btn ghost" data-k="close">Close</button><button class="btn" data-k="fbsend">Send to Aiman</button></div>`,'share');
+}
+$('shareBtn').onclick=()=>openShare();
+document.addEventListener('input',e=>{if(e.target.id==='fbName')fbSet('name',e.target.value);if(e.target.id==='fbText')fbSet('comments',e.target.value);});
+document.addEventListener('click',e=>{const s=e.target.closest('[data-star]');if(s){fbRating=+s.dataset.star;fbSet('rating',String(fbRating));document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=fbRating));}});
+async function fbSend(){
+  const data=JSON.stringify(exportData());
+  const name=(fbGet('name')||'player').replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/ +/g,'-')||'player';
+  const fname=`29-games-${name}-${new Date().toISOString().slice(0,10)}.json`;
+  const file=new File([data],fname,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'29 games',text:'My 29 games and feedback'});openShare('Sent — thank you!');return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fname;document.body.appendChild(a);a.click();a.remove();
+    openShare('Saved as '+fname+'. Please send that file to Aiman.');}
+  catch(e){fbCopy();}
+}
+async function fbCopy(){
+  try{await navigator.clipboard.writeText(JSON.stringify(exportData()));openShare('Copied. Paste it into a message to Aiman.');}
+  catch(e){openShare("Couldn't copy here. Please use Send instead.");}
+}
+
+// ---------- Eigen: training and partner ----------
+function nextUntrained(){const s=trainedSet();for(let i=0;i<TRAIN_N;i++)if(!s.has(i))return i;return -1;}
+function startTraining(){
+  if(!Store.ready)return;
+  const i=nextUntrained();if(i<0){openEigen();return;}
+  if(!training)mainGame=g;
+  handBuf=[];curId=null;ignoreHand=false;thoughts=[null,null,null,null];
+  training={idx:i};
+  g=new Game();window.__game=g;
+  g.loadScripted(DEALS[i][0].split(','),DEALS[i][1],`Training hand ${i+1} of ${TRAIN_N}.`);
+  applyNames();loop();
+}
+function nextTraining(){if(nextUntrained()<0){stopTraining(true);return;}startTraining();}
+function stopTraining(done){
+  handBuf=[];curId=null;ignoreHand=false;training=null;
+  if(mainGame){g=mainGame;window.__game=g;mainGame=null;}
+  applyNames();loop();
+  if(done)openEigen(true);
+}
+// ---------- undo for Eigen ----------
+const parseD=r=>{try{return JSON.parse(r.data);}catch(e){return [];}};
+const PHASE_WORD={bid:'Bidding',trump:'Trump',double:'Double',redouble:'Redouble',single:'Single hand',redeal:'Redeal',play:'Play'};
+const handName=r=>r.training!==null&&r.training!==undefined?'training hand '+(r.training+1):'a game hand';
+function lastDecision(){
+  for(let i=handBuf.length-1;i>=0;i--)if(!handBuf[i].stat)return{cur:true,idx:i,d:handBuf[i]};
+  for(const r of Store.recs.slice().sort((a,b)=>b.ts-a.ts)){const ds=parseD(r);for(let i=ds.length-1;i>=0;i--)if(!ds[i].stat)return{rec:r,ds,idx:i,d:ds[i]};}
+  return null;
+}
+function lastHand(){
+  if(handBuf.some(d=>!d.stat))return{cur:true,n:handBuf.filter(d=>!d.stat).length};
+  for(const r of Store.recs.slice().sort((a,b)=>b.ts-a.ts)){const n=parseD(r).filter(d=>!d.stat).length;if(n)return{rec:r,n};}
+  return null;
+}
+const decText=x=>`${PHASE_WORD[x.d.cv.phase]||x.d.cv.phase}: ${Eigen.describe(x.d.cands[x.d.pick])}${x.cur?' (this hand)':' ('+handName(x.rec)+')'}`;
+function undoDecision(){
+  const x=lastDecision();if(!x)return;
+  if(x.cur){handBuf.splice(x.idx,1);saveCurrent(false);}
+  else{x.ds.splice(x.idx,1);Store.put({...x.rec,data:JSON.stringify(x.ds)});}
+  retrain();
+}
+function undoHand(){
+  const x=lastHand();if(!x)return;
+  if(x.cur){handBuf=handBuf.filter(d=>d.stat);ignoreHand=true;if(curId)Store.put({id:curId,ts:Date.now(),training:training?training.idx:null,done:false,excluded:true,data:JSON.stringify(handBuf)});}
+  else Store.put({...x.rec,data:JSON.stringify(parseD(x.rec).filter(d=>d.stat)),excluded:true});
+  retrain();
+}
+function openEigen(justDone){
+  const dec=allDecisions().filter(d=>!d.stat),done=trainedSet().size,notes=dec.filter(d=>d.note).length;
+  const inGames=Store.recs.filter(r=>r.training===null||r.training===undefined).reduce((n,r)=>{try{return n+JSON.parse(r.data).filter(d=>!d.stat).length;}catch(e){return n;}},0);
+  const canPartner=done>=MIN_TRAINED;
+  let ag='';
+  if(agreeCache==='…')ag='<p>Checking how well Eigen matches you…</p>';
+  else if(agreeCache==='few')ag='<p>Not enough real choices yet to measure.</p>';
+  else if(agreeCache)ag=`<div class="stat"><span>Matches your choices it wasn't trained on</span><b>${Math.round(100*agreeCache.eigen)}%</b><span>Standard AI on the same choices</span><b>${Math.round(100*agreeCache.standard)}%</b>${agreeCache.differs!==null?`<span>When you didn't make the standard move, Eigen guessed yours</span><b>${Math.round(100*agreeCache.differs)}%</b>`:''}</div><p style="font-size:12px;color:#556">Measured on ${agreeCache.n} decisions with more than one real option, testing each against a model trained without it.</p>`;
+  else if(dec.length>=20)ag=`<div class="row" style="justify-content:flex-start"><button class="btn ghost" data-k="agree">How well does Eigen match me?</button></div>`;
+  const i=nextUntrained();
+  openSheet(`<h2>Eigen</h2>
+  ${justDone?'<p class="big good">Training complete! 🎉</p>':''}
+  <p>Eigen learns how <i>you</i> play from your own decisions, and can take North's seat as your partner. It sees only what a real player in that seat would see.</p>
+  <div class="stat"><span>Training hands</span><b>${done} / ${TRAIN_N}</b></div><div class="bar"><i style="width:${100*done/TRAIN_N}%"></i></div>
+  <div class="stat"><span>Decisions recorded</span><b>${dec.length}</b><span>…from normal games</span><b>${inGames}</b><span>Notes you wrote</span><b>${notes}</b><span>Saved</span><b>${Store.where}</b><span>Last saved</span><b>${Store.lastSave?new Date(Store.lastSave).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'not yet'}</b></div>${Store.lastErr?`<p class="bad" style="font-size:12px">Couldn't save to your account: ${esc(Store.lastErr)}</p>`:''}
+  ${ag}
+  <div class="row" style="flex-wrap:wrap">
+    ${training?`<button class="btn ghost" data-k="exittrain">Stop training</button>`:i>=0?`<button class="btn blue" data-k="starttrain"${Store.ready?'':' disabled'}>${done?'Continue training (hand '+(i+1)+')':'Start training'}</button>`:''}
+    <button class="btn ${eigenOn()||partnerEigen?'blue':'ghost'}" data-k="partner"${canPartner?'':' disabled'}>Partner: ${partnerEigen?'Eigen':'standard AI'}</button>
+  </div>
+  ${canPartner?'':`<p style="font-size:12px;color:#556">Finish at least ${MIN_TRAINED} training hands to play with Eigen.</p>`}
+  <p style="font-size:12px;color:#556">Eigen keeps learning from every decision you make in normal games too. Training hands are prepared deals and don't count toward your match.</p>
+  ${(()=>{const ld=lastDecision(),lh=lastHand();if(!ld&&!lh)return '';
+    return `<h3 style="margin-top:14px">Undo for Eigen</h3><p style="font-size:12px;color:#556">Removes a choice from what Eigen learns from. The game itself isn't changed.</p>
+    ${ld?`<div class="stat"><span>Last decision</span><b>${esc(decText(ld))}</b></div>`:''}
+    ${lh?`<div class="stat"><span>Last hand</span><b>${lh.cur?'this hand so far':esc(handName(lh.rec))} · ${lh.n} decision${lh.n>1?'s':''}</b></div>`:''}
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+      ${ld?`<button class="btn ghost" data-k="undodec">${undoArmed==='dec'?'Tap again to remove it':'Remove last decision'}</button>`:''}
+      ${lh?`<button class="btn ghost" data-k="undohand">${undoArmed==='hand'?'Tap again to remove the hand':lh.cur?'Remove this hand':'Remove last hand'}</button>`:''}
+    </div>${ignoreHand?'<p style="font-size:12px;color:#556">The rest of this hand won’t be recorded.</p>':''}`;})()}
+  <div class="row"><button class="btn ghost" data-k="reset">${resetArmed?'Tap again to delete all Eigen data':'Reset Eigen'}</button><button class="btn" data-k="close">Close</button></div>`,'eigen');
+}
+$('eigenBtn').onclick=()=>{resetArmed=false;undoArmed=null;openEigen();};
+$('trainBadge').onclick=()=>openEigen();
+$('rulesBtn').onclick=()=>openSheet(`<h2>How to play 29</h2>
+<p>4 players, 2 teams: <b>You &amp; North</b> vs <b>East &amp; West</b>. Play goes counter-clockwise. 32 cards, ranked <b>J 9 A 10 K Q 8 7</b>.</p>
+<p>Points: J = 3, 9 = 2, A = 1, 10 = 1. 28 points in total.</p>
+<h3>Dealing</h3><ul><li>The deck is <b>not</b> reshuffled at random. Cards are gathered in the order they were played, so the last hand shapes the next one.</li>
+<li>The dealer chooses how many shuffles to do. Each shuffle pulls a packet from the middle of the deck and puts it on the top or the bottom (at random), twice. The player who receives cards first (on the dealer's right) then cuts, or may leave the deck uncut.</li>
+<li>Deals go 4 cards each, starting with the player on the dealer's right.</li></ul>
+<h3>Bidding</h3><ul><li>After 4 cards each, the player on the dealer's right opens at 16 or more, or passes.</li>
+<li>Bidding goes two players at a time. The next player challenges and must bid <b>higher</b>. The holder may <b>stay</b> (match that bid), raise, or pass. Whoever passes is out, and the next player challenges the one left.</li>
+<li>Partners may bid against each other.</li>
+<li>A player whose first 4 cards have no points may ask for a redeal.</li>
+<li>Bids go up to <b>32</b>. Anything above 28 can only be made if the bidding team gets the marriage.</li>
+<li>The winner picks trump: any of the 4 suits, placed face down from the trump deck, even a suit they don't hold. All their cards stay playable.</li>
+<li>Or they take a <b>7th card</b>: they pick one of their 4 upcoming cards, face down. Its suit becomes trump. That one card sits under the trump deck and can't be played until trump is revealed. Then everyone sees it and it goes back to the bidder's hand.</li>
+<li>If one player gets all four jacks, in their first 4 cards or in all 8, the hand is redealt.</li>
+<li>With the 7th card: if the bidder holds no other point card (J, 9, A, 10) of that suit, the hand is redealt.</li></ul>
+<h3>Double and redouble</h3><ul><li>Only right after bidding, while everyone still holds 4 cards. Once all 8 cards are dealt, the chance is gone.</li>
+<li>The opponents may <b>double</b> (×2), then the bidding team may <b>redouble</b> (×4).</li>
+<li>If the bidder took the 7th card and gets doubled, the bidder may look at the 7th card before deciding to redouble. Nobody else gets to see any card early.</li></ul>
+<h3>After the deal</h3><ul><li><b>Single hand:</b> any player may play alone, with no trump, and must win all 8 tricks (±3 game points).</li></ul>
+<h3>Play</h3><ul><li>The winner of each trick leads the next one. The first trick of a round is led by whoever won the last trick of the previous round. In the first round of a match, the player who cut leads.</li>
+<li>Follow suit if you can. If you can't, you may <b>ask for trump</b>, but you don't have to. Holding back can be strategic.</li>
+<li>If you ask and hold a trump, you must play one in that trick.</li>
+<li>Trumps only count once trump has been revealed. Before that, a trump-suit card is just a card of its suit, and anyone may play it.</li>
+<li><b>Marriage:</b> K+Q of trump in one hand after the reveal. Once that team wins a trick, the target drops by 4 (bidding team, minimum 16) or rises by 4 (opponents).</li></ul>
+<h3>Scoring</h3><ul><li>The bidding team gets +1 if their points reach the target, otherwise −1 (×2 if doubled, ×4 if redoubled).</li>
+<li>A team that takes all 28 points in a round gets <b>+1</b> extra: +2 instead of +1, +3 doubled, +5 redoubled. If the defending team takes all 28, they get +1.</li>
+<li>First team to +6 wins the match. A team that falls to −6 loses.</li></ul>
+<div class="row"><button class="btn" data-k="close">Close</button></div>`,'rules');
+$('logBtn').onclick=()=>{
+  openSheet(`<h2>Game log</h2><div class="log">${g.log.slice(-30).reverse().map(m=>`<div>${m}</div>`).join('')}</div>
+  <div class="row"><button class="btn" data-k="close">Close</button></div>`,'log');
+};
+const hot=window.claude&&window.claude.hot;
+function start(d){if(d&&d.phase){Object.assign(g,d);}loop();}
+if(hot&&hot.snapshot){try{hot.snapshot(()=>{const o=Object.assign({},mainGame||g);delete o.aiRng;delete o.rng;return JSON.parse(JSON.stringify(o));});}catch(e){}}
+buildDeckView();
+Store.init().then(()=>{retrain();applyNames();render();if(FRIEND_BUILD&&!fbGet('name')&&!fbGet('asked')){fbSet('asked','1');openShare();}});
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+})();
+</script>
+</body>
+</html>
