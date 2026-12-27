@@ -293,7 +293,8 @@ class Game {
     const four = this.order.find(s => this.hands[s].filter(c => c.r === 'J').length === 4);
     if (four !== undefined) { this.redeal(`${NAMES[four]} got all four jacks — redeal.`); return; }
     this.say((note ? note + ' ' : '') + `${NAMES[this.first]} bid${isYou(this.first) ? '' : 's'} first.`);
-    const elig = this.order.filter(s => pts(this.hands[s]) === 0);
+    // only the player who receives cards first (the cutter) may ask for a redeal over a pointless first 4 cards
+    const elig = pts(this.hands[this.first]) === 0 ? [this.first] : [];
     if (elig.length) { this.phase = 'redeal'; this.queue = elig; this.turn = elig[0]; }
     else this.startBidding();
   }
@@ -1888,7 +1889,7 @@ $('rulesBtn').onclick=()=>openSheet(`<h2>How to play 29</h2>
 <h3>Bidding</h3><ul><li>After 4 cards each, the player on the dealer's right opens at 16 or more, or passes.</li>
 <li>Bidding goes two players at a time. The next player challenges and must bid <b>higher</b>. The holder may <b>stay</b> (match that bid), raise, or pass. Whoever passes is out, and the next player challenges the one left.</li>
 <li>Partners may bid against each other.</li>
-<li>A player whose first 4 cards have no points may ask for a redeal.</li>
+<li>If the player who receives cards first (the cutter) has no points in their first 4 cards, they may ask for a redeal. Nobody else can.</li>
 <li>Bids go up to <b>32</b>. Anything above 28 can only be made if the bidding team gets the marriage.</li>
 <li>The winner picks trump: any of the 4 suits, placed face down from the trump deck, even a suit they don't hold. All their cards stay playable.</li>
 <li>Or they take a <b>7th card</b>: they pick one of their 4 upcoming cards, face down. Its suit becomes trump. That one card sits under the trump deck and can't be played until trump is revealed. Then everyone sees it and it goes back to the bidder's hand.</li>
